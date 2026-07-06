@@ -1,0 +1,3230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SteelTrack — Production Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.2/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{
+  --bg-0:#15181b;
+  --bg-1:#1c2024;
+  --bg-2:#24292e;
+  --bg-3:#2d3338;
+  --border:#383f45;
+  --border-soft:#2b3136;
+  --text-hi:#eef0f2;
+  --text-mid:#a9b1b8;
+  --text-low:#6c757d;
+  --safety:#ff6a1a;
+  --safety-dim:#7a3a1a;
+  --caution:#f4c430;
+  --good:#2fa84f;
+  --good-dim:#1c5c30;
+  --bad:#e0453f;
+  --info:#4a8fd6;
+  --mono:'JetBrains Mono', monospace;
+  --cond:'Barlow Condensed', sans-serif;
+  --body:'Inter', sans-serif;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{
+  background:var(--bg-0);
+  color:var(--text-hi);
+  font-family:var(--body);
+  font-size:14px;
+  min-height:100vh;
+  background-image:
+    linear-gradient(var(--bg-0) 0%, var(--bg-0) 100%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 12px);
+}
+::-webkit-scrollbar{width:10px; height:10px;}
+::-webkit-scrollbar-track{background:var(--bg-1);}
+::-webkit-scrollbar-thumb{background:var(--bg-3); border-radius:0;}
+
+/* ===== SHELL ===== */
+#app{display:flex; min-height:100vh;}
+
+.sidebar{
+  width:220px; min-width:220px;
+  background:var(--bg-1);
+  border-right:1px solid var(--border);
+  display:flex; flex-direction:column;
+  position:sticky; top:0; height:100vh;
+}
+.brand{
+  padding:18px 16px 14px;
+  border-bottom:1px solid var(--border);
+}
+.brand-mark{
+  font-family:var(--cond); font-weight:800; font-size:22px; letter-spacing:0.5px;
+  color:var(--text-hi); display:flex; align-items:center; gap:8px;
+}
+.brand-mark .dot{width:10px;height:10px;background:var(--safety);display:inline-block;}
+.brand-sub{font-family:var(--mono); font-size:10px; color:var(--text-low); letter-spacing:1.5px; margin-top:2px; text-transform:uppercase;}
+
+.nav-group{padding:14px 10px;}
+.nav-label{font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:1.5px; color:var(--text-low); padding:6px 10px 6px;}
+.nav-item{
+  display:flex; align-items:center; gap:10px;
+  padding:9px 10px; cursor:pointer; color:var(--text-mid);
+  font-size:13px; font-weight:500; border-left:2px solid transparent;
+  transition:background .1s;
+}
+.nav-item:hover{background:var(--bg-2); color:var(--text-hi);}
+.nav-item.active{background:var(--bg-2); color:var(--text-hi); border-left-color:var(--safety);}
+.nav-item .ic{width:16px; text-align:center; font-size:13px;}
+
+.sidebar-foot{margin-top:auto; padding:12px 16px; border-top:1px solid var(--border); font-family:var(--mono); font-size:10px; color:var(--text-low);}
+
+.main{flex:1; min-width:0; display:flex; flex-direction:column;}
+
+.topbar{
+  height:56px; min-height:56px;
+  border-bottom:1px solid var(--border);
+  background:var(--bg-1);
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 20px; gap:16px;
+}
+.search-box{
+  flex:1; max-width:520px; display:flex; align-items:center; gap:8px;
+  background:var(--bg-0); border:1px solid var(--border); padding:7px 12px;
+}
+.search-box input{
+  background:transparent; border:none; outline:none; color:var(--text-hi);
+  font-family:var(--body); font-size:13px; width:100%;
+}
+.search-box input::placeholder{color:var(--text-low);}
+.topbar-right{display:flex; align-items:center; gap:12px;}
+.role-select{
+  background:var(--bg-0); border:1px solid var(--border); color:var(--text-hi);
+  padding:7px 10px; font-family:var(--mono); font-size:11px; text-transform:uppercase;
+  letter-spacing:0.5px; cursor:pointer;
+}
+.btn-new{
+  background:var(--safety); color:#1a1000; border:none; padding:8px 14px;
+  font-family:var(--cond); font-weight:700; font-size:14px; letter-spacing:0.3px;
+  cursor:pointer; text-transform:uppercase;
+}
+.btn-new:hover{background:#ff7f3d;}
+.btn-new:disabled{opacity:0.4; cursor:not-allowed;}
+
+.content{flex:1; padding:22px 26px; overflow-y:auto;}
+
+.view{display:none;}
+.view.active{display:block;}
+
+.page-head{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:18px; flex-wrap:wrap; gap:10px;}
+.page-title{font-family:var(--cond); font-weight:700; font-size:26px; letter-spacing:0.3px;}
+.page-sub{color:var(--text-low); font-size:12px; font-family:var(--mono); margin-top:2px;}
+
+/* ===== STAT ROW ===== */
+.stat-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:1px; background:var(--border); margin-bottom:20px; border:1px solid var(--border);}
+.stat-card{background:var(--bg-1); padding:14px 16px;}
+.stat-num{font-family:var(--cond); font-size:32px; font-weight:700; line-height:1;}
+.stat-lbl{font-family:var(--mono); font-size:10px; text-transform:uppercase; color:var(--text-low); letter-spacing:1px; margin-top:6px;}
+.stat-card.warn .stat-num{color:var(--caution);}
+.stat-card.bad .stat-num{color:var(--bad);}
+.stat-card.good .stat-num{color:var(--good);}
+
+/* ===== TABLE ===== */
+.tbl-wrap{border:1px solid var(--border); background:var(--bg-1);}
+table{width:100%; border-collapse:collapse;}
+thead th{
+  text-align:left; font-family:var(--mono); font-size:10px; text-transform:uppercase;
+  letter-spacing:1px; color:var(--text-low); padding:10px 12px; border-bottom:1px solid var(--border);
+  background:var(--bg-2); white-space:nowrap;
+}
+tbody td{padding:10px 12px; border-bottom:1px solid var(--border-soft); font-size:13px; vertical-align:middle;}
+tbody tr{cursor:pointer;}
+tbody tr:hover{background:var(--bg-2);}
+tbody tr:last-child td{border-bottom:none;}
+.mono{font-family:var(--mono);}
+.job-tag{font-family:var(--mono); color:var(--text-mid); font-size:12px;}
+
+/* ===== BADGES ===== */
+.badge{
+  display:inline-block; font-family:var(--mono); font-size:10px; font-weight:700;
+  text-transform:uppercase; letter-spacing:0.5px; padding:3px 8px; border:1px solid;
+  white-space:nowrap;
+}
+.b-notstarted{color:var(--text-low); border-color:var(--border); background:var(--bg-2);}
+.b-inprogress{color:var(--info); border-color:var(--info); background:rgba(74,143,214,0.1);}
+.b-complete{color:var(--good); border-color:var(--good); background:rgba(47,168,79,0.1);}
+.b-hold{color:var(--bad); border-color:var(--bad); background:rgba(224,69,63,0.12);}
+.b-attention{color:var(--caution); border-color:var(--caution); background:rgba(244,196,48,0.1);}
+
+/* ===== EMPTY STATE ===== */
+.empty{padding:50px 20px; text-align:center; color:var(--text-low);}
+.empty .big{font-family:var(--cond); font-size:20px; color:var(--text-mid); margin-bottom:6px;}
+
+/* ===== LOT DASHBOARD ("TRAVELER TAG") ===== */
+.traveler{
+  background:var(--bg-1); border:1px solid var(--border); position:relative;
+  margin-bottom:20px;
+}
+.traveler::before{
+  content:''; position:absolute; left:0; top:0; bottom:0; width:6px; background:var(--safety);
+}
+.traveler-head{
+  display:flex; justify-content:space-between; align-items:flex-start;
+  padding:20px 22px; border-bottom:1px solid var(--border); gap:20px; flex-wrap:wrap;
+}
+.traveler-ids{display:flex; gap:26px; flex-wrap:wrap;}
+.tid{display:flex; flex-direction:column; gap:3px;}
+.tid label{font-family:var(--mono); font-size:9px; text-transform:uppercase; letter-spacing:1px; color:var(--text-low);}
+.tid span{font-family:var(--mono); font-size:16px; font-weight:700; color:var(--text-hi);}
+.tid .proj{font-family:var(--cond); font-size:20px; font-weight:700;}
+.qr-block{display:flex; flex-direction:column; align-items:center; gap:4px; background:#fff; padding:8px;}
+.qr-cap{font-family:var(--mono); font-size:9px; color:#111; letter-spacing:1px; text-transform:uppercase;}
+
+.stepper{padding:18px 22px; border-bottom:1px solid var(--border); overflow-x:auto;}
+.stepper-track{display:flex; align-items:center; min-width:1500px;}
+.step{display:flex; flex-direction:column; align-items:center; flex:1; position:relative; cursor:pointer;}
+.step .bubble{
+  width:22px; height:22px; border-radius:50%; border:2px solid var(--border);
+  background:var(--bg-2); display:flex; align-items:center; justify-content:center;
+  font-family:var(--mono); font-size:9px; color:var(--text-low); z-index:2;
+}
+.step .lbl{font-family:var(--mono); font-size:8.5px; text-transform:uppercase; letter-spacing:0.3px; color:var(--text-low); margin-top:6px; text-align:center; max-width:80px;}
+.step .line{position:absolute; top:11px; left:-50%; width:100%; height:2px; background:var(--border); z-index:1;}
+.step:first-child .line{display:none;}
+.step.done .bubble{background:var(--good); border-color:var(--good); color:#0a2410;}
+.step.done .line{background:var(--good);}
+.step.current .bubble{background:var(--safety); border-color:var(--safety); color:#1a1000; box-shadow:0 0 0 3px rgba(255,106,26,0.25);}
+.step.current .lbl{color:var(--safety); font-weight:700;}
+.step.done .lbl{color:var(--text-mid);}
+
+.hold-banner{
+  margin:0; padding:10px 22px; background:rgba(224,69,63,0.12); border-bottom:1px solid var(--border);
+  display:flex; align-items:center; gap:10px; color:#ff8a85; font-size:12.5px; font-weight:600;
+}
+.hold-banner .ic{font-size:14px;}
+
+.tabs{display:flex; gap:2px; padding:0 22px; border-bottom:1px solid var(--border); background:var(--bg-2);}
+.tab{padding:11px 16px; font-family:var(--cond); font-size:14px; font-weight:600; color:var(--text-low); cursor:pointer; border-bottom:2px solid transparent;}
+.tab.active{color:var(--text-hi); border-bottom-color:var(--safety);}
+.tab:hover{color:var(--text-hi);}
+
+.tabpane{display:none; padding:20px 22px 26px;}
+.tabpane.active{display:block;}
+
+.field-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:14px; margin-bottom:22px;}
+.field{background:var(--bg-2); border:1px solid var(--border-soft); padding:12px 14px;}
+.field label{font-family:var(--mono); font-size:9px; text-transform:uppercase; letter-spacing:1px; color:var(--text-low); display:block; margin-bottom:8px;}
+.field select, .field input[type=text]{
+  width:100%; background:var(--bg-0); border:1px solid var(--border); color:var(--text-hi);
+  padding:6px 8px; font-family:var(--body); font-size:12.5px; font-weight:600;
+}
+.field select:disabled, .field input:disabled{opacity:0.55; cursor:not-allowed;}
+.field .readonly-val{font-family:var(--cond); font-size:16px; font-weight:600;}
+
+.section-h{font-family:var(--cond); font-weight:700; font-size:15px; letter-spacing:0.3px; margin:0 0 12px; padding-bottom:8px; border-bottom:1px solid var(--border-soft); text-transform:uppercase; color:var(--text-mid);}
+
+.file-list{list-style:none;}
+.file-row{display:flex; align-items:center; justify-content:space-between; padding:9px 12px; background:var(--bg-2); border:1px solid var(--border-soft); margin-bottom:6px;}
+.file-name{display:flex; align-items:center; gap:10px; font-size:12.5px;}
+.file-ic{font-family:var(--mono); font-size:10px; background:var(--bg-3); padding:2px 6px; color:var(--text-mid);}
+.file-meta{font-family:var(--mono); font-size:10px; color:var(--text-low);}
+
+.upload-drop{
+  border:1px dashed var(--border); background:var(--bg-2); padding:16px; text-align:center;
+  color:var(--text-low); font-size:12px; margin-bottom:12px; cursor:pointer;
+}
+.upload-drop:hover{border-color:var(--safety); color:var(--text-mid);}
+
+.note-item{padding:11px 13px; background:var(--bg-2); border-left:2px solid var(--info); margin-bottom:8px;}
+.note-item.audit{border-left-color:var(--border);}
+.note-meta{font-family:var(--mono); font-size:10px; color:var(--text-low); margin-bottom:4px; display:flex; gap:10px;}
+.note-body{font-size:12.5px; color:var(--text-mid);}
+
+textarea.note-input{
+  width:100%; background:var(--bg-0); border:1px solid var(--border); color:var(--text-hi);
+  padding:9px 10px; font-family:var(--body); font-size:12.5px; min-height:60px; resize:vertical; margin-bottom:8px;
+}
+.btn-sm{background:var(--bg-3); border:1px solid var(--border); color:var(--text-hi); padding:7px 14px; font-family:var(--cond); font-weight:700; font-size:13px; cursor:pointer; text-transform:uppercase;}
+.btn-sm.primary{background:var(--safety); border-color:var(--safety); color:#1a1000;}
+.btn-sm:hover{filter:brightness(1.15);}
+
+.photo-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:10px;}
+.photo-thumb{aspect-ratio:1; background:var(--bg-2); border:1px solid var(--border); overflow:hidden; position:relative;}
+.photo-thumb img{width:100%; height:100%; object-fit:cover;}
+.photo-thumb .pcap{position:absolute; bottom:0; left:0; right:0; background:rgba(0,0,0,0.7); font-family:var(--mono); font-size:8px; padding:3px 5px; color:#ccc;}
+
+.pm-table td, .pm-table th{font-size:12px;}
+
+.pill-row{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px;}
+.filter-pill{
+  background:var(--bg-2); border:1px solid var(--border); padding:6px 10px; font-size:11px;
+  font-family:var(--mono); color:var(--text-mid); cursor:pointer;
+}
+.filter-pill.active{background:var(--safety); color:#1a1000; border-color:var(--safety); font-weight:700;}
+
+.back-link{font-family:var(--mono); font-size:11px; color:var(--text-low); cursor:pointer; margin-bottom:14px; display:inline-block; letter-spacing:0.5px;}
+.back-link:hover{color:var(--safety);}
+
+.modal-overlay{
+  position:fixed; inset:0; background:rgba(10,12,14,0.75); display:none; align-items:center; justify-content:center; z-index:100; padding:20px;
+}
+.modal-overlay.active{display:flex;}
+.modal{background:var(--bg-1); border:1px solid var(--border); width:100%; max-width:560px; max-height:88vh; overflow-y:auto;}
+.modal-head{padding:16px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;}
+.modal-head h3{font-family:var(--cond); font-size:19px; font-weight:700;}
+.modal-close{cursor:pointer; color:var(--text-low); font-size:20px; line-height:1;}
+.modal-body{padding:18px 20px;}
+.form-row{margin-bottom:14px;}
+.form-row label{display:block; font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--text-low); margin-bottom:6px;}
+.form-row input, .form-row select{width:100%; background:var(--bg-0); border:1px solid var(--border); color:var(--text-hi); padding:9px 10px; font-size:13px; font-family:var(--body);}
+.form-grid-2{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+.modal-foot{padding:14px 20px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:10px;}
+
+.lock-note{display:flex; align-items:center; gap:6px; font-family:var(--mono); font-size:10px; color:var(--text-low); margin-top:14px; padding-top:10px; border-top:1px dashed var(--border-soft);}
+
+@media(max-width:900px){
+  .sidebar{position:fixed; z-index:50; transform:translateX(-100%); transition:transform .2s; height:100vh;}
+  .sidebar.open{transform:translateX(0);}
+  .topbar{padding:0 12px;}
+  .content{padding:16px 14px;}
+  .field-grid{grid-template-columns:1fr 1fr;}
+  .form-grid-2{grid-template-columns:1fr;}
+  .menu-btn{display:flex !important;}
+}
+.menu-btn{display:none; align-items:center; justify-content:center; width:34px; height:34px; background:var(--bg-2); border:1px solid var(--border); color:var(--text-hi); cursor:pointer; font-size:16px;}
+
+/* ===== PACKAGE UPLOAD MODAL ===== */
+.pkg-tabs{display:flex; border-bottom:1px solid var(--border); margin-bottom:16px;}
+.pkg-tab{padding:9px 4px; margin-right:20px; font-family:var(--cond); font-weight:600; font-size:14px; color:var(--text-low); cursor:pointer; border-bottom:2px solid transparent;}
+.pkg-tab.active{color:var(--text-hi); border-bottom-color:var(--safety);}
+.pkg-tabpane{display:none;}
+.pkg-tabpane.active{display:block;}
+.pkg-hint{color:var(--text-low); font-size:12px; margin-bottom:14px; line-height:1.5;}
+#pkgDropZone{font-family:var(--cond); font-size:14px; font-weight:600;}
+.pkg-found-group{margin-bottom:14px;}
+.pkg-found-group h4{font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--text-low); margin-bottom:8px; font-weight:600;}
+.pkg-card{background:var(--bg-2); border:1px solid var(--border-soft); padding:12px 14px; margin-bottom:8px; display:flex; align-items:flex-start; gap:10px;}
+.pkg-card input[type=checkbox]{margin-top:3px; width:15px; height:15px; accent-color:var(--safety);}
+.pkg-card-body{flex:1;}
+.pkg-card-name{font-family:var(--cond); font-weight:700; font-size:15px;}
+.pkg-card-meta{font-family:var(--mono); font-size:10.5px; color:var(--text-low); margin-top:4px; display:flex; gap:12px; flex-wrap:wrap;}
+.pkg-error{color:var(--bad); font-size:12px; margin-top:10px; font-family:var(--mono);}
+
+/* ===== CALENDAR & CAPACITY ===== */
+.cal-legend{display:flex; gap:18px; margin-bottom:14px; font-family:var(--mono); font-size:10.5px; color:var(--text-mid); flex-wrap:wrap;}
+.cal-legend span{display:flex; align-items:center; gap:6px;}
+.cal-dot{width:8px; height:8px; border-radius:50%; display:inline-block;}
+.cal-dot.ship{background:var(--safety);}
+.cal-dot.field{background:var(--good);}
+.cal-dot.shop{background:var(--info);}
+.cal-dot.start{background:var(--caution);}
+.cal-nav{display:flex; align-items:center; gap:16px; margin-bottom:10px;}
+.cal-month-label{font-family:var(--cond); font-size:19px; font-weight:700; min-width:170px; text-align:center;}
+.cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:1px; background:var(--border); border:1px solid var(--border); margin-bottom:18px;}
+.cal-dow{background:var(--bg-2); padding:6px; text-align:center; font-family:var(--mono); font-size:9.5px; color:var(--text-low); text-transform:uppercase; letter-spacing:0.5px;}
+.cal-day{background:var(--bg-1); min-height:76px; padding:6px; cursor:pointer; position:relative;}
+.cal-day:hover{background:var(--bg-2);}
+.cal-day.other-month{opacity:0.3;}
+.cal-day.today .daynum{color:var(--safety); font-weight:700;}
+.cal-day.selected{box-shadow:inset 0 0 0 2px var(--safety);}
+.cal-day .daynum{font-family:var(--mono); font-size:11px; color:var(--text-mid);}
+.cal-day .dots{display:flex; gap:3px; flex-wrap:wrap; margin-top:6px;}
+.agenda-item{padding:9px 12px; background:var(--bg-2); border:1px solid var(--border-soft); margin-bottom:6px; font-size:12px; cursor:pointer; display:flex; justify-content:space-between; align-items:center;}
+.agenda-item:hover{border-color:var(--safety);}
+
+/* ===== RELEASE EMAIL ===== */
+.email-draft-card{border-bottom:1px solid var(--border-soft); padding-bottom:18px; margin-bottom:18px;}
+.email-draft-card:last-child{border-bottom:none; margin-bottom:0; padding-bottom:0;}
+.email-qr-row{display:flex; align-items:center; gap:14px; margin-top:8px; flex-wrap:wrap;}
+
+/* ===== PRINT CENTER ===== */
+.print-tools-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:18px;}
+.print-tool-card{background:var(--bg-1); border:1px solid var(--border); padding:20px;}
+.tag-preview{
+  margin-top:14px; background:#fff; color:#111; padding:16px; display:flex; align-items:center; gap:14px;
+  border:2px dashed var(--border);
+}
+.tag-preview .tp-qr{flex-shrink:0; image-rendering:pixelated;}
+.tag-preview .tp-text{font-family:Arial, Helvetica, sans-serif; line-height:1.5; font-weight:700; font-size:13px; color:#000;}
+.stamp-file-row{display:flex; justify-content:space-between; align-items:center; padding:7px 10px; background:var(--bg-2); border:1px solid var(--border-soft); margin-top:6px; font-size:12px;}
+.stamp-file-row span.rm{cursor:pointer; color:var(--bad); font-family:var(--mono); font-size:11px;}
+
+#printTagArea{display:none;}
+@media print{
+  body *{ visibility:hidden; }
+  #printTagArea, #printTagArea *{ visibility:visible; }
+  #printTagArea{
+    display:flex !important; position:fixed; top:0; left:0; width:100%; height:100%;
+    align-items:center; justify-content:center; background:#fff;
+  }
+}
+/* ===== GANTT ===== */
+.gantt-legend{display:flex; gap:16px; flex-wrap:wrap; align-items:center; margin-bottom:12px; font-family:var(--mono); font-size:11px; color:var(--text-mid);}
+.gantt-legend span{display:flex; align-items:center; gap:6px;}
+.gantt-legend i{width:12px; height:12px; display:inline-block; border:1px solid;}
+.gantt-legend i.ontrack{background:var(--good); border-color:#1c5c30;}
+.gantt-legend i.atrisk{background:var(--caution); border-color:#8a6d12;}
+.gantt-legend i.overdue{background:var(--bad); border-color:#7a221f;}
+.gantt-legend i.today{background:var(--safety); border:none; width:3px; height:15px;}
+.gantt-wrap{border:1px solid var(--border); background:var(--bg-1); overflow-x:auto;}
+.gantt-scroll{min-width:max-content;}
+.gantt-headrow{display:flex; position:sticky; top:0; z-index:5; background:var(--bg-2); border-bottom:1px solid var(--border);}
+.gantt-head{display:flex;}
+.gantt-week{flex:0 0 auto; text-align:center; font-family:var(--mono); font-size:9px; color:var(--text-low); padding:9px 0; border-left:1px solid var(--border-soft);}
+.gantt-week.now{color:var(--safety); background:rgba(255,106,26,0.10);}
+.gantt-label{flex:0 0 200px; width:200px; padding:0 12px; display:flex; align-items:center; font-size:12px; color:var(--text-hi); border-right:1px solid var(--border); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:var(--bg-1); position:sticky; left:0; z-index:3;}
+.gantt-corner{font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--text-low); background:var(--bg-2); z-index:6;}
+.gantt-proj{padding:7px 12px; font-family:var(--cond); font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:0.5px; color:var(--text-mid); background:var(--bg-2); border-bottom:1px solid var(--border-soft);}
+.gantt-proj span{position:sticky; left:12px;}
+.gantt-row{display:flex; height:34px; border-bottom:1px solid var(--border-soft); cursor:pointer;}
+.gantt-row:hover{background:var(--bg-2);}
+.gantt-row:hover .gantt-label{background:var(--bg-2);}
+.gantt-track{position:relative; flex:0 0 auto; height:34px;}
+.gantt-today-line{position:absolute; top:0; bottom:0; width:2px; background:var(--safety); opacity:0.5; z-index:1;}
+.gantt-bar{position:absolute; top:6px; height:22px; display:flex; align-items:center; padding:0 8px; overflow:hidden; z-index:2; border:1px solid;}
+.gantt-bar-label{font-family:var(--mono); font-size:9px; white-space:nowrap;}
+.gantt-bar.ontrack{background:var(--good); border-color:#1c5c30;} .gantt-bar.ontrack .gantt-bar-label{color:#eafff0;}
+.gantt-bar.atrisk{background:var(--caution); border-color:#8a6d12;} .gantt-bar.atrisk .gantt-bar-label{color:#231a00;}
+.gantt-bar.overdue{background:var(--bad); border-color:#7a221f;} .gantt-bar.overdue .gantt-bar-label{color:#fff;}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <div class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark"><span class="dot"></span>SteelTrack</div>
+      <div class="brand-sub">Production Command Center</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Dashboards</div>
+      <div class="nav-item active" data-view="view-active-jobs"><span class="ic">▣</span>All Active Jobs</div>
+      <div class="nav-item" data-view="view-lots-project"><span class="ic">▤</span>Packages by Project</div>
+      <div class="nav-item" data-view="view-shop"><span class="ic">◆</span>Shop Production</div>
+      <div class="nav-item" data-view="view-shipping"><span class="ic">▶</span>Shipping Status</div>
+      <div class="nav-item" data-view="view-field"><span class="ic">◈</span>Field Install</div>
+      <div class="nav-item" data-view="view-attention"><span class="ic">⚠</span>Needs Attention</div>
+      <div class="nav-item" data-view="view-recent"><span class="ic">◷</span>Recently Updated</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Planning</div>
+      <div class="nav-item" data-view="view-calendar"><span class="ic">▦</span>Calendar &amp; Capacity</div>
+      <div class="nav-item" data-view="view-gantt"><span class="ic">▬</span>Gantt Timeline</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Lots</div>
+      <div class="nav-item" data-view="view-all-lots"><span class="ic">☰</span>All Packages</div>
+      <div class="nav-item" data-view="view-scan"><span class="ic">▦</span>Scan QR</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-label">Yard &amp; Print</div>
+      <div class="nav-item" data-view="view-print-center"><span class="ic">⎙</span>Print Center</div>
+    </div>
+    <div class="sidebar-foot">50-USER CAPACITY · ROLE-BASED ACCESS<br>PROTOTYPE BUILD — SHARED DATA</div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div class="menu-btn" id="menuBtn">☰</div>
+        <div class="search-box">
+          <span style="color:var(--text-low)">⌕</span>
+          <input id="globalSearch" placeholder="Search job #, project, package, piece mark, drawing #, person...">
+        </div>
+      </div>
+      <div class="topbar-right">
+        <select class="role-select" id="roleSelect"></select>
+        <button class="btn-sm" id="exportDataBtn" title="Download every package, file record, and audit entry as JSON">⬇ Export Data</button>
+        <button class="btn-new" id="newLotBtn">+ New Package</button>
+      </div>
+    </div>
+
+    <div style="background:linear-gradient(90deg,#7a3a1a,#24292e); border-bottom:1px solid #383f45; padding:7px 20px; font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.4px; color:#ffd9c2; display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <span style="background:#ff6a1a; color:#1a1000; font-weight:700; padding:2px 8px;">LIVE</span>
+      <span>Shared data — everyone with this link sees the same packages · QR codes are live · no login, so keep the link private</span>
+    </div>
+
+    <div class="content" id="content">
+
+      <!-- ALL ACTIVE JOBS -->
+      <div class="view active" id="view-active-jobs">
+        <div class="page-head">
+          <div><div class="page-title">All Active Jobs</div><div class="page-sub">EVERY PACKAGE CURRENTLY IN THE SYSTEM, ACROSS ALL PROJECTS</div></div>
+        </div>
+        <div class="stat-row" id="statRow"></div>
+        <div class="tbl-wrap"><table id="tblActive"><thead></thead><tbody></tbody></table></div>
+      </div>
+
+      <!-- LOTS BY PROJECT -->
+      <div class="view" id="view-lots-project">
+        <div class="page-head"><div><div class="page-title">Packages by Project</div><div class="page-sub">GROUPED VIEW</div></div></div>
+        <div id="projectGroups"></div>
+      </div>
+
+      <!-- SHOP PRODUCTION -->
+      <div class="view" id="view-shop">
+        <div class="page-head"><div><div class="page-title">Shop Production Status</div><div class="page-sub">MATERIAL &amp; FABRICATION STAGE ACROSS ACTIVE PACKAGES</div></div></div>
+        <div class="tbl-wrap"><table id="tblShop"><thead></thead><tbody></tbody></table></div>
+      </div>
+
+      <!-- SHIPPING -->
+      <div class="view" id="view-shipping">
+        <div class="page-head"><div><div class="page-title">Shipping Status</div><div class="page-sub">READY-TO-SHIP THROUGH DELIVERED</div></div></div>
+        <div class="tbl-wrap"><table id="tblShip"><thead></thead><tbody></tbody></table></div>
+      </div>
+
+      <!-- FIELD -->
+      <div class="view" id="view-field">
+        <div class="page-head"><div><div class="page-title">Field Install Status</div><div class="page-sub">DELIVERED THROUGH COMPLETE</div></div></div>
+        <div class="tbl-wrap"><table id="tblField"><thead></thead><tbody></tbody></table></div>
+      </div>
+
+      <!-- ATTENTION -->
+      <div class="view" id="view-attention">
+        <div class="page-head"><div><div class="page-title">Items Needing Attention</div><div class="page-sub">HOLDS, BOTTLENECKS &amp; OVERDUE SHIP DATES</div></div></div>
+        <div class="tbl-wrap"><table id="tblAttn"><thead></thead><tbody></tbody></table></div>
+      </div>
+
+      <!-- RECENT -->
+      <div class="view" id="view-recent">
+        <div class="page-head"><div><div class="page-title">Recently Updated Packages</div><div class="page-sub">LAST 20 CHANGES SYSTEM-WIDE</div></div></div>
+        <div id="recentFeed"></div>
+      </div>
+
+      <!-- ALL LOTS -->
+      <div class="view" id="view-all-lots">
+        <div class="page-head"><div><div class="page-title">All Packages</div><div class="page-sub">SEARCH &amp; FILTER</div></div></div>
+        <div class="pill-row" id="filterPills"></div>
+        <div class="tbl-wrap"><table id="tblAll"><thead></thead><tbody></tbody></table></div>
+      </div>
+
+      <!-- SCAN -->
+      <div class="view" id="view-scan">
+        <div class="page-head"><div><div class="page-title">Scan QR Code</div><div class="page-sub">USE DEVICE CAMERA IN THE FIELD, OR ENTER A LOT ID BELOW</div></div></div>
+        <div style="max-width:480px;">
+          <div id="qrReader" style="width:100%; max-width:340px; margin-bottom:10px;"></div>
+          <button class="btn-sm primary" id="qrStartBtn">Start Camera</button>
+          <button class="btn-sm" id="qrStopBtn" style="display:none;">Stop</button>
+          <div id="qrScanMsg" style="margin:10px 0; font-size:12px; color:var(--text-low);">Point the camera at a package QR code to open it. Camera access needs your permission; if it's unavailable, enter the ID below.</div>
+          <div class="form-row" style="margin-top:8px;">
+            <label>Or enter Package ID</label>
+            <input type="text" id="scanInput" placeholder="e.g. L-1001">
+          </div>
+          <button class="btn-sm primary" id="scanGoBtn">Open Dashboard</button>
+        </div>
+      </div>
+
+      <!-- CALENDAR & CAPACITY -->
+      <div class="view" id="view-calendar">
+        <div class="page-head">
+          <div><div class="page-title">Calendar &amp; Capacity</div><div class="page-sub">SHOP + FIELD PLANNING</div></div>
+          <div class="form-row" style="margin-bottom:0;">
+            <label>Shop Weekly Capacity (hrs)</label>
+            <input type="number" id="capacityInput" min="1" step="1" style="width:140px;">
+          </div>
+        </div>
+
+        <div class="stat-row" id="capacityStatRow"></div>
+
+        <div class="section-h">Suggested Fabrication Schedule</div>
+        <p class="pkg-hint">Backward-scheduled from each package's On-Site Date and goal hours, leveled against shop capacity — On-Site Date is what the shop needs to hit, not the Total Completion Date. Earliest-due packages get priority when weeks are shared.</p>
+        <div class="tbl-wrap" style="margin-bottom:26px;"><table id="tblSchedule"><thead></thead><tbody></tbody></table></div>
+
+        <div class="section-h">Weekly Shop Capacity</div>
+        <div class="tbl-wrap" style="margin-bottom:26px;"><table id="tblWeeklyCapacity"><thead></thead><tbody></tbody></table></div>
+
+        <div class="section-h">Key Dates Calendar</div>
+        <div class="cal-legend">
+          <span><span class="cal-dot shop"></span>Total Completion</span>
+          <span><span class="cal-dot start"></span>Suggested Fab Start</span>
+          <span><span class="cal-dot ship"></span>Ship Date</span>
+          <span><span class="cal-dot field"></span>On-Site Date (Field)</span>
+        </div>
+        <div class="cal-nav">
+          <button class="btn-sm" id="calPrevBtn">‹ Prev</button>
+          <div id="calMonthLabel" class="cal-month-label"></div>
+          <button class="btn-sm" id="calNextBtn">Next ›</button>
+        </div>
+        <div id="calGrid" class="cal-grid"></div>
+        <div id="calAgenda"></div>
+      </div>
+
+      <!-- PRINT CENTER -->
+      <div class="view" id="view-print-center">
+        <div class="page-head"><div><div class="page-title">Print Center</div><div class="page-sub">MARK MATERIAL IN THE YARD &amp; STAMP QR CODES ONTO DRAWINGS</div></div></div>
+
+        <div class="print-tools-grid">
+
+          <div class="print-tool-card">
+            <div class="section-h" style="margin-top:0;">Yard Tag — Print Gun</div>
+            <p class="pkg-hint">Print a physical tag with the job number, package number, and QR code straight to your label/tag printer. Attach it to the assembly when material is received into the yard.</p>
+            <div class="form-row"><label>Package</label><select id="tagPkgSelect"></select></div>
+            <div class="form-row"><label>Assembly (optional)</label><select id="tagAssemblySelect"></select></div>
+            <div class="form-row"><label>Tag Size</label>
+              <select id="tagSizeSelect">
+                <option value="4x6">4" x 6" — Shipping Label</option>
+                <option value="4x2">4" x 2" — Asset Tag</option>
+                <option value="2x1">2" x 1" — Small Barcode Tag</option>
+              </select>
+            </div>
+            <div id="tagPreviewWrap">
+              <div id="tagPreview" class="tag-preview"></div>
+            </div>
+            <button class="btn-sm primary" id="printTagBtn" style="margin-top:14px;">🖨 Print Tag</button>
+          </div>
+
+          <div class="print-tool-card">
+            <div class="section-h" style="margin-top:0;">Stamp QR Onto Drawings</div>
+            <p class="pkg-hint">Upload the drawing PDFs for a package and we'll stamp the same QR code, job #, and package # into an open corner of every sheet — so the drawing itself can be scanned in the field or shop.</p>
+            <div class="form-row"><label>Package</label><select id="stampPkgSelect"></select></div>
+            <div class="form-row"><label>Corner Placement</label>
+              <select id="stampCornerSelect">
+                <option value="top-right">Top Right</option>
+                <option value="top-left">Top Left</option>
+                <option value="bottom-right">Bottom Right</option>
+                <option value="bottom-left">Bottom Left</option>
+              </select>
+            </div>
+            <div class="upload-drop" id="stampDropZone">📄 Click to choose drawing PDF(s), or drag them here</div>
+            <input type="file" id="stampFileInput" accept=".pdf" multiple style="display:none;">
+            <div id="stampFileListWrap"></div>
+            <div id="stampStatus" class="mono" style="font-size:11px; color:var(--text-low); margin-top:10px; display:none;"></div>
+            <button class="btn-sm primary" id="stampBtn" style="margin-top:14px;">Stamp &amp; Download</button>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- GANTT TIMELINE -->
+      <div class="view" id="view-gantt"></div>
+
+      <!-- LOT DASHBOARD -->
+      <div class="view" id="view-lot-dashboard"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- NEW PACKAGE MODAL -->
+<div class="modal-overlay" id="newLotModal">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-head"><h3 id="newPkgModalTitle">Add a Package</h3><span class="modal-close" data-close="newLotModal">×</span></div>
+    <div class="modal-body">
+
+      <div class="pkg-tabs" id="pkgTabs">
+        <div class="pkg-tab active" data-pkgtab="upload">Upload Transmittal Package</div>
+        <div class="pkg-tab" data-pkgtab="manual">Enter Manually</div>
+      </div>
+
+      <!-- UPLOAD FLOW -->
+      <div class="pkg-tabpane active" id="pkgpane-upload">
+        <p class="pkg-hint">Drop the .zip your detailer sent (transmittal + drawings + reports). We'll read the transmittal, pull the job info, sort every file, and build your piece mark list automatically.</p>
+        <div class="upload-drop" id="pkgDropZone" style="padding:34px 16px;">
+          <div id="pkgDropIdle">📦 Click to choose a transmittal .zip, or drag it here</div>
+        </div>
+        <input type="file" id="pkgZipInput" accept=".zip" style="display:none;">
+
+        <div id="pkgParseStatus" style="display:none; margin-top:14px;">
+          <div class="mono" style="font-size:11px; color:var(--text-low);" id="pkgParseLine">Reading package…</div>
+        </div>
+
+        <div id="pkgReview" style="display:none; margin-top:18px;">
+          <div class="section-h" style="margin-top:0;">Confirm What We Found</div>
+          <div class="form-grid-2">
+            <div class="form-row"><label>Project Name</label><input id="pr-project"></div>
+            <div class="form-row"><label>Job Number</label><input id="pr-job"></div>
+            <div class="form-row"><label>Responsible Person</label><input id="pr-resp" placeholder="Who's owning this package?"></div>
+            <div class="form-row"><label>Transmittal #</label><input id="pr-trans" disabled></div>
+          </div>
+          <div id="pkgFoundList"></div>
+        </div>
+      </div>
+
+      <!-- MANUAL FLOW -->
+      <div class="pkg-tabpane" id="pkgpane-manual">
+        <div class="form-grid-2">
+          <div class="form-row"><label>Project Name</label><input id="f-project" placeholder="e.g. Riverfront Tower"></div>
+          <div class="form-row"><label>Job Number</label><input id="f-job" placeholder="e.g. J-2201"></div>
+          <div class="form-row"><label>Package Name</label><input id="f-lot" placeholder="e.g. Bldg 2 - Ramp Railing"></div>
+          <div class="form-row"><label>Sequence</label><input id="f-seq" placeholder="e.g. SEQ-04"></div>
+          <div class="form-row"><label>Category</label>
+            <select id="f-pkg"><option>Main Frame</option><option>Misc Steel</option><option>Stairs</option><option>Handrail</option><option>Decking</option><option>Bracing</option><option>Embeds</option></select>
+          </div>
+          <div class="form-row"><label>Responsible Person</label><input id="f-resp" placeholder="e.g. J. Alvarez"></div>
+          <div class="form-row"><label>Goal Hours — Fabrication</label><input id="f-hours" type="number" min="0" step="0.5" placeholder="e.g. 40"></div>
+          <div class="form-row"><label>Total Completion Date</label><input id="f-complete" type="date"></div>
+          <div class="form-row"><label>On-Site Date (Field)</label><input id="f-site" type="date"></div>
+        </div>
+        <div class="form-row"><label>Notes for Submittal Package (used in the shop release email)</label><textarea id="f-notes" class="note-input" style="min-height:50px;"></textarea></div>
+      </div>
+
+    </div>
+    <div class="modal-foot">
+      <button class="btn-sm" data-close="newLotModal">Cancel</button>
+      <button class="btn-sm primary" id="createLotBtn">Create Package</button>
+    </div>
+  </div>
+</div>
+
+<!-- RELEASE EMAIL DRAFT MODAL -->
+<div class="modal-overlay" id="emailDraftModal">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-head"><h3>Release Email — Ready to Send</h3><span class="modal-close" data-close="emailDraftModal">×</span></div>
+    <div class="modal-body" id="emailDraftList"></div>
+    <div class="modal-foot">
+      <button class="btn-sm primary" data-close="emailDraftModal">Done</button>
+    </div>
+  </div>
+</div>
+
+<div id="printTagArea"></div>
+
+<!-- NETLIFY (shared backend) build: persist to a Netlify Function + Netlify Blobs,
+     so ALL users of this site share ONE dataset. Runs BEFORE the app. -->
+<script>
+window.storage = {
+  get: async function(key){
+    try{
+      const r = await fetch("/api/kv?key="+encodeURIComponent(key), {headers:{Accept:"application/json"}});
+      if(!r.ok) return null;
+      const d = await r.json();
+      return (d && d.value != null) ? {value: d.value} : null;
+    }catch(e){ return null; }
+  },
+  set: async function(key, value){
+    const r = await fetch("/api/kv", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({key, value})});
+    if(!r.ok) throw new Error("save failed");
+    return {key, value};
+  },
+  delete: async function(key){
+    try{ await fetch("/api/kv?key="+encodeURIComponent(key), {method:"DELETE"}); }catch(e){}
+    return {key, deleted:true};
+  },
+  list: async function(prefix){
+    try{
+      const r = await fetch("/api/kv/list?prefix="+encodeURIComponent(prefix||""));
+      const d = await r.json();
+      return {keys: (d && d.keys) || []};
+    }catch(e){ return {keys:[]}; }
+  }
+};
+</script>
+
+<script>
+/* ===================== CONFIG / DATA MODEL ===================== */
+
+const STAGES = [
+  "Material Received","In Fabrication","Fit-Up","Welding","QC Inspection",
+  "Paint / Powder / Galv","Ready to Ship","Shipped","Delivered to Site","Installed","Complete"
+];
+// Index reference: 0 Material Received, 1 In Fabrication, 2 Fit-Up, 3 Welding, 4 QC Inspection,
+// 5 Paint/Powder/Galv, 6 Ready to Ship, 7 Shipped, 8 Delivered to Site, 9 Installed, 10 Complete
+const STAGE_PAINT = 5, STAGE_READY_TO_SHIP = 6, STAGE_SHIPPED = 7, STAGE_DELIVERED = 8, STAGE_INSTALLED = 9;
+
+const DEFAULT_WEEKLY_CAPACITY = 1004; // shop fabrication hours/week — editable in Calendar & Capacity
+let shopWeeklyCapacity = DEFAULT_WEEKLY_CAPACITY;
+
+const SUB_STATUS_OPTS = ["Not Started","In Progress","Complete","Hold"];
+
+const PKG_TYPES = ["Main Frame","Misc Steel","Stairs","Handrail","Decking","Bracing","Embeds"];
+
+const FILE_CATEGORIES = {
+  "E-Sheet":"ESH", "Assembly Sheet":"ASM", "Part Drawing":"PRT",
+  "Shop Drawing":"DWG", "Erection Drawing":"ERD", "Drawing":"DRW",
+  "IFC/Model":"IFC", "Transmittal":"TRN", "Packing List":"PKL", "BOL":"BOL", "MTR":"MTR",
+  "QC Document":"QC", "Field Sketch":"SKT", "Report":"RPT", "Fabrication Data":"CNC", "Photo":"PHO"
+};
+
+let parsedPackages = []; // result of the last zip parse, shown in the review step
+let parsedHeader = {}; // transmittal header info from the last zip parse
+let parsedZip = null; // the loaded JSZip instance — kept alive so Shop/Erection drawings can be auto-stamped at create time
+let parsedZipFileName = ""; // original uploaded transmittal zip filename, used to name the stamped-drawings export
+
+const ROLES = [
+  "Admin","Project Manager","Shop Manager","Detailer","Production Lead",
+  "Shipping Lead","Field Foreman","Field Installer","Read-Only User"
+];
+
+// which field groups each role may edit
+const PERMS = {
+  "Admin":            ["core","material","fabrication","paint","shipping","fielddelivery","install","stage","files","photos","pieces","parts","notes","bottleneck"],
+  "Project Manager":  ["core","material","fabrication","paint","shipping","fielddelivery","install","stage","files","photos","pieces","parts","notes","bottleneck"],
+  "Shop Manager":     ["material","fabrication","paint","stage","files","photos","pieces","parts","notes","bottleneck"],
+  "Detailer":         ["files","pieces","parts","notes"],
+  "Production Lead":  ["material","fabrication","stage","photos","pieces","parts","notes","files","bottleneck"],
+  "Shipping Lead":    ["shipping","stage","files","notes","bottleneck"],
+  "Field Foreman":    ["fielddelivery","install","stage","photos","notes","files","bottleneck"],
+  "Field Installer":  ["install","photos","notes"],
+  "Read-Only User":   []
+};
+
+let currentRole = "Admin";
+let currentLotId = null;
+let lotsCache = {}; // id -> lot object
+let activeLotTab = "overview";
+
+/* ===================== STORAGE HELPERS ===================== */
+
+async function storageGet(key, shared){
+  try{ const r = await window.storage.get(key, shared); return r ? JSON.parse(r.value) : null; }
+  catch(e){ return null; }
+}
+let lastStorageError = null;
+async function storageSet(key, value, shared){
+  try{ await window.storage.set(key, JSON.stringify(value), shared); lastStorageError = null; return true; }
+  catch(e){ console.error("storage set failed", e); lastStorageError = e; return false; }
+}
+// Best-effort guess at whether a failed write blew the per-key size cap (5MB),
+// so we can give the user a more useful message than a generic "save failed".
+function isQuotaError(e){
+  const s = ((e && (e.message || e.name)) || "").toLowerCase();
+  return /quota|exceed|too large|too big|5\s*mb|size|storage full/.test(s);
+}
+// Lightweight non-blocking notification. Used instead of alert() because a save
+// can fail repeatedly (e.g. during a label batch) and stacked modal alerts would
+// be unusable. Errors linger longer than info messages.
+function showToast(msg, kind){
+  let host = document.getElementById("toastHost");
+  if (!host){
+    host = document.createElement("div");
+    host.id = "toastHost";
+    host.style.cssText = "position:fixed; bottom:18px; right:18px; z-index:9999; display:flex; flex-direction:column; gap:8px; max-width:380px;";
+    document.body.appendChild(host);
+  }
+  const t = document.createElement("div");
+  t.style.cssText = "padding:11px 14px; font-family:'Inter',sans-serif; font-size:12.5px; line-height:1.4; color:#fff; box-shadow:0 4px 14px rgba(0,0,0,0.45); border:1px solid;"
+    + (kind === "error"
+        ? "background:#8a2b27; border-color:#e0453f;"
+        : "background:#2d3338; border-color:#383f45;");
+  t.textContent = msg;
+  host.appendChild(t);
+  const life = kind === "error" ? 7000 : 3500;
+  setTimeout(()=>{ t.style.transition = "opacity .4s"; t.style.opacity = "0"; setTimeout(()=>t.remove(), 400); }, life);
+}
+
+const IDX_KEY = "steeltrack:lots-index";
+function lotKey(id){ return "steeltrack:lot:" + id; }
+
+/* ===================== SEED DATA ===================== */
+
+function seedLot(over){
+  const now = Date.now();
+  const base = {
+    id: over.id, project: over.project, job: over.job, lotNumber: over.lotNumber,
+    seq: over.seq, pkgType: over.pkgType, responsible: over.responsible,
+    stage: over.stage ?? 0,
+    materialStatus: over.materialStatus ?? "Not Started",
+    fabricationStatus: over.fabricationStatus ?? "Not Started",
+    paintStatus: over.paintStatus ?? "Not Started",
+    shippingStatus: over.shippingStatus ?? "Not Started",
+    fieldDeliveryStatus: over.fieldDeliveryStatus ?? "Not Started",
+    installStatus: over.installStatus ?? "Not Started",
+    bottleneck: over.bottleneck ?? "",
+    shipDate: over.shipDate ?? "",
+    goalHoursFab: over.goalHoursFab ?? null, // budgeted fabrication labor hours
+    completionDate: over.completionDate ?? "", // Total Completion Date — informational overall-done milestone, NOT the shop's scheduling target (that's On-Site Date)
+    onSiteDate: over.onSiteDate ?? "", // date this package needs to be on site in the field
+    submittalNotes: over.submittalNotes ?? "", // notes for the submittal package, used in the shop release email
+    createdAt: now, updatedAt: now,
+    files: over.files ?? [],
+    photos: [],
+    assemblies: over.assemblies ?? [], // tracked: main assemblies from the Shop Drawings folder
+    parts: over.parts ?? [], // reference only: sub-components from the Part Drawings folder — not tracked
+    notes: []
+  };
+  return base;
+}
+
+async function seedIfEmpty(){
+  // DEMO BUILD: start empty so the shop uploads its own packages.
+  // One-time cleanup (runs once per storage) wipes any previously-seeded sample
+  // data; after that we never seed again and user uploads persist normally.
+  const cleaned = await storageGet("steeltrack:demo-clean-v1", true);
+  if (!cleaned){
+    const existing = await storageGet(IDX_KEY, true) || [];
+    for (const id of existing){ try{ await window.storage.delete(lotKey(id), true); }catch(e){} }
+    await storageSet(IDX_KEY, [], true);
+    await storageSet("steeltrack:demo-clean-v1", {done:true, at:Date.now()}, true);
+  }
+  return;
+  // --- original sample data below is intentionally unreachable in the demo ---
+  const seeds = [
+    seedLot({id:"L-1001", project:"Riverfront Tower", job:"J-2201", lotNumber:"L-1001", seq:"SEQ-01", pkgType:"Main Frame", responsible:"J. Alvarez",
+      stage:1, materialStatus:"Complete", fabricationStatus:"In Progress", paintStatus:"Not Started", shippingStatus:"Not Started", fieldDeliveryStatus:"Not Started", installStatus:"Not Started",
+      goalHoursFab:320, completionDate:"2026-07-24", onSiteDate:"2026-08-03",
+      files:[{id:"f1",name:"L-1001-A-SHOP.pdf",category:"Shop Drawing",uploadedBy:"D. Kim",date:"2026-06-02"},{id:"f2",name:"L-1001-TRANSMITTAL-03.pdf",category:"Transmittal",uploadedBy:"D. Kim",date:"2026-06-04"}],
+      assemblies:[{mark:"B-101",qty:12,desc:"W12x26 Beam"},{mark:"C-201",qty:8,desc:"HSS8x8 Column"}],
+      parts:[{mark:"p-045",qty:24,desc:"Base Plate — PL1/2x8x8"},{mark:"p-046",qty:12,desc:"Cap Plate — PL1/4x6x6"}]}),
+    seedLot({id:"L-1002", project:"Riverfront Tower", job:"J-2201", lotNumber:"L-1002", seq:"SEQ-02", pkgType:"Stairs", responsible:"M. Chen",
+      stage:4, materialStatus:"Complete", fabricationStatus:"Complete", paintStatus:"In Progress", shippingStatus:"Not Started", fieldDeliveryStatus:"Not Started", installStatus:"Not Started",
+      bottleneck:"Waiting on galvanizer slot — 3 day backlog",
+      files:[{id:"f3",name:"L-1002-STAIR-DETAIL.pdf",category:"Shop Drawing",uploadedBy:"M. Chen",date:"2026-06-01"}],
+      assemblies:[{mark:"ST-01",qty:2,desc:"Stair Stringer Assembly"}], parts:[]}),
+    seedLot({id:"L-1010", project:"Harbor Distribution Center", job:"J-2214", lotNumber:"L-1010", seq:"SEQ-01", pkgType:"Bracing", responsible:"T. Brooks",
+      stage:7, materialStatus:"Complete", fabricationStatus:"Complete", paintStatus:"Complete", shippingStatus:"In Progress", fieldDeliveryStatus:"Not Started", installStatus:"Not Started",
+      shipDate:"2026-06-28",
+      files:[{id:"f4",name:"L-1010-IFC-SET.pdf",category:"IFC/Model",uploadedBy:"R. Osei",date:"2026-05-20"},{id:"f5",name:"L-1010-BOL-014.pdf",category:"BOL",uploadedBy:"T. Brooks",date:"2026-06-27"}],
+      assemblies:[{mark:"BR-14",qty:22,desc:"L4x4 Diagonal Brace"}], parts:[]}),
+    seedLot({id:"L-1015", project:"Harbor Distribution Center", job:"J-2214", lotNumber:"L-1015", seq:"SEQ-02", pkgType:"Misc Steel", responsible:"T. Brooks",
+      stage:9, materialStatus:"Complete", fabricationStatus:"Complete", paintStatus:"Complete", shippingStatus:"Complete", fieldDeliveryStatus:"Complete", installStatus:"In Progress",
+      shipDate:"2026-06-18",
+      files:[{id:"f6",name:"L-1015-MTR-HEAT2291.pdf",category:"MTR",uploadedBy:"T. Brooks",date:"2026-06-10"}],
+      assemblies:[{mark:"MC-05",qty:6,desc:"Misc Clip Angles"}], parts:[]}),
+    seedLot({id:"L-1032", project:"Cascade Medical Plaza", job:"J-2233", lotNumber:"L-1032", seq:"SEQ-01", pkgType:"Main Frame", responsible:"S. Whitfield",
+      stage:0, materialStatus:"Not Started", fabricationStatus:"Not Started", paintStatus:"Not Started", shippingStatus:"Not Started", fieldDeliveryStatus:"Not Started", installStatus:"Not Started",
+      goalHoursFab:480, completionDate:"2026-07-31", onSiteDate:"2026-08-10",
+      bottleneck:"RFI-22 open — connection detail at Grid 4 needs EOR response",
+      files:[{id:"f7",name:"L-1032-DETAILING-REV2.pdf",category:"Shop Drawing",uploadedBy:"S. Whitfield",date:"2026-06-25"}],
+      assemblies:[{mark:"B-301",qty:18,desc:"W14x30 Beam"}], parts:[]}),
+    seedLot({id:"L-1040", project:"Cascade Medical Plaza", job:"J-2233", lotNumber:"L-1040", seq:"SEQ-02", pkgType:"Handrail", responsible:"S. Whitfield",
+      stage:10, materialStatus:"Complete", fabricationStatus:"Complete", paintStatus:"Complete", shippingStatus:"Complete", fieldDeliveryStatus:"Complete", installStatus:"Complete",
+      shipDate:"2026-06-05",
+      files:[{id:"f8",name:"L-1040-ESHEET-01.pdf",category:"E-Sheet",uploadedBy:"S. Whitfield",date:"2026-05-15"}],
+      assemblies:[{mark:"HR-01",qty:4,desc:"Pipe Handrail Section"}], parts:[]})
+  ];
+  const ids = [];
+  for (const lot of seeds){
+    lot.notes.push({id:"n"+Math.random(), ts:lot.createdAt, user:"System", role:"Admin", type:"audit", text:"Lot created."});
+    await storageSet(lotKey(lot.id), lot, true);
+    ids.push(lot.id);
+  }
+  await storageSet(IDX_KEY, ids, true);
+}
+
+async function loadAllLots(){
+  const idx = await storageGet(IDX_KEY, true) || [];
+  lotsCache = {};
+  for (const id of idx){
+    const lot = await storageGet(lotKey(id), true);
+    if (lot) lotsCache[id] = normalizeLot(lot);
+  }
+}
+
+// Packages saved by an earlier version of the app may still have a single
+// merged `pieceMarks` list instead of split assemblies/parts, or photos
+// without QC/assembly tagging fields. Patch them up on load so old data
+// keeps working without a manual migration step.
+function normalizeLot(lot){
+  if (!lot.assemblies && !lot.parts){
+    lot.assemblies = lot.pieceMarks || [];
+    lot.parts = [];
+  }
+  lot.assemblies = lot.assemblies || [];
+  lot.parts = lot.parts || [];
+  lot.photos = (lot.photos || []).map(p => ({assemblyMark:"", qc:false, ...p}));
+  if (lot.goalHoursFab === undefined) lot.goalHoursFab = null;
+  if (lot.onSiteDate === undefined) lot.onSiteDate = "";
+  if (lot.completionDate === undefined) lot.completionDate = "";
+  if (lot.submittalNotes === undefined) lot.submittalNotes = "";
+  return lot;
+}
+
+/* ===================== UTIL ===================== */
+
+function esc(s){ return (s+"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+// Parse a value into a Date WITHOUT the UTC shift that bites bare date strings.
+// `new Date("2026-08-03")` is parsed as UTC midnight, so in any negative-offset
+// timezone (e.g. US Pacific) it renders as the previous day. Date-only strings
+// (YYYY-MM-DD, the format every <input type=date> and our stored dates use) must
+// be built from local Y/M/D components instead. Numbers (Date.now() timestamps)
+// and full datetime strings are passed through unchanged.
+function parseDateLocal(v){
+  if (v === null || v === undefined || v === "") return null;
+  if (typeof v === "number") return new Date(v);
+  if (v instanceof Date) return new Date(v);
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  return m ? new Date(+m[1], +m[2]-1, +m[3]) : new Date(v);
+}
+function fmtDate(ts){ const d = parseDateLocal(ts); return d ? d.toLocaleDateString('en-US',{month:'short',day:'2-digit',year:'numeric'}) : "—"; }
+function timeAgo(ts){
+  const s = Math.floor((Date.now()-ts)/1000);
+  if (s<60) return "just now";
+  if (s<3600) return Math.floor(s/60)+"m ago";
+  if (s<86400) return Math.floor(s/3600)+"h ago";
+  return Math.floor(s/86400)+"d ago";
+}
+function badgeClass(status){
+  if (status==="Complete") return "b-complete";
+  if (status==="In Progress") return "b-inprogress";
+  if (status==="Hold") return "b-hold";
+  return "b-notstarted";
+}
+function stageOverallStatus(lot){
+  if (lot.bottleneck) return {cls:"b-hold", txt:"Hold"};
+  if (lot.stage >= STAGES.length-1) return {cls:"b-complete", txt:"Complete"};
+  return {cls:"b-inprogress", txt:"Active"};
+}
+function canEdit(group){ return PERMS[currentRole].includes(group); }
+function allLots(){ return Object.values(lotsCache).sort((a,b)=>b.updatedAt-a.updatedAt); }
+
+function logAudit(lot, field, oldVal, newVal, note){
+  lot.notes.unshift({
+    id:"n"+Date.now()+Math.random().toString(36).slice(2,6),
+    ts: Date.now(), user: roleToUser(currentRole), role: currentRole,
+    type:"audit", field, old: oldVal, new: newVal, text: note || ""
+  });
+  lot.updatedAt = Date.now();
+}
+function roleToUser(role){
+  const map = {"Admin":"A. Reyes","Project Manager":"K. Douglas","Shop Manager":"B. Hutchins","Detailer":"D. Kim",
+    "Production Lead":"J. Alvarez","Shipping Lead":"T. Brooks","Field Foreman":"R. Osei","Field Installer":"C. Vance","Read-Only User":"Guest Viewer"};
+  return map[role] || role;
+}
+
+async function persistLot(lot){
+  lot.updatedAt = Date.now();
+  const ok = await storageSet(lotKey(lot.id), lot, true);
+  lotsCache[lot.id] = lot;
+  if (!ok){
+    showToast(
+      isQuotaError(lastStorageError)
+        ? `Couldn't save "${lot.lotNumber}" — this package has hit the storage size limit (usually too many photos). Your last change was NOT saved.`
+        : `Couldn't save "${lot.lotNumber}" — your last change may not have been saved. Check your connection and try again.`,
+      "error"
+    );
+  }
+  return ok;
+}
+// The lots index is what makes a package visible anywhere in the app; if this
+// write fails, a just-created package silently vanishes until reload. Surface it.
+async function persistIndex(idx){
+  const ok = await storageSet(IDX_KEY, idx, true);
+  if (!ok) showToast("Couldn't update the package index — a new package may not appear until you reload. Please retry.", "error");
+  return ok;
+}
+
+/* ===================== TRANSMITTAL PACKAGE PARSER ===================== */
+/* Built to tolerate different detailers' conventions: different folder names,
+   a transmittal that's a PDF instead of a Word doc, a piece list in CSV instead
+   of a Powerfab MIS export, or no folder structure at all (one flat pile of files). */
+
+function slugify(s){
+  return (s||"").toUpperCase().replace(/[^A-Z0-9]+/g,"-").replace(/^-+|-+$/g,"");
+}
+function cleanPkgName(folderName){
+  let s = (folderName||"").replace(/\./g," ").replace(/#/g," ").replace(/_/g," ").replace(/\s+/g," ").trim();
+  s = s.replace(/\s+IFF$/i, ""); // strip trailing "Issued For Fabrication" status marker, not part of the package's identity
+  return s.toLowerCase().replace(/\b\w/g, c=>c.toUpperCase());
+}
+function guessCategory(cleanedName){
+  const n = cleanedName.toLowerCase();
+  if (n.includes("rail")) return "Handrail";
+  if (n.includes("stair")) return "Stairs";
+  if (n.includes("brac")) return "Bracing";
+  if (n.includes("deck")) return "Decking";
+  if (n.includes("embed")) return "Embeds";
+  if (n.includes("frame") || n.includes("main")) return "Main Frame";
+  return "Misc Steel";
+}
+
+// Ordered keyword rules — first match wins. Matched against folder names AND
+// (as a fallback) filenames, so a detailer's own naming convention still lands
+// in a sensible bucket even without the exact "Shop Drawings" folder name.
+const CATEGORY_RULES = [
+  {cat:"Transmittal",      kw:["transmittal"]},
+  {cat:"Shop Drawing",     kw:["shop drawing","shop dwg","shopdwg","fabrication drawing","fab drawing","shop"]},
+  {cat:"Erection Drawing", kw:["erection drawing","erection dwg","erect"]},
+  {cat:"Part Drawing",     kw:["part drawing","part dwg","piece drawing","detail drawing"]},
+  {cat:"E-Sheet",          kw:["e-sheet","esheet","e sheet"]},
+  {cat:"IFC/Model",        kw:["ifc","bim model","3d model"]},
+  {cat:"Packing List",     kw:["packing list","pack list","packing"]},
+  {cat:"BOL",              kw:["bill of lading","bol"]},
+  {cat:"MTR",              kw:["mtr","mill test","material test"]},
+  {cat:"QC Document",      kw:["quality control","inspection report","qc doc","qc report"]},
+  {cat:"Field Sketch",     kw:["field sketch","sketch"]},
+  {cat:"Report",           kw:["report","material list","cutlist","cut list","mis "]},
+];
+const NC_EXTENSIONS = ["nc1","nc","cnc","dxf","stp","step"];
+
+function classifyByKeywords(name){
+  const n = (" "+name.toLowerCase()+" ");
+  for (const rule of CATEGORY_RULES){
+    for (const kw of rule.kw){
+      if (n.includes(kw)) return rule.cat;
+    }
+  }
+  return null;
+}
+function extOf(name){ const parts = (name||"").split("."); return parts.length>1 ? parts.pop().toLowerCase() : ""; }
+function classifyFile(base){
+  const byName = classifyByKeywords(base);
+  if (byName) return byName;
+  const ext = extOf(base);
+  if (NC_EXTENSIONS.includes(ext)) return "Fabrication Data";
+  if (ext === "ifc") return "IFC/Model";
+  if (["pdf","dwg","tif","tiff"].includes(ext)) return "Drawing";
+  return "Report";
+}
+
+function grabText(text, re){ const m = text.match(re); return m ? m[1].trim() : ""; }
+// Grabs the text between a start label and the next known label, tolerant of
+// ASCII table borders / stray whitespace that different text extractors leave behind.
+function betweenLabels(text, startRe, endRe, maxLen){
+  const startMatch = text.match(startRe);
+  if (!startMatch) return "";
+  const rest = text.slice(startMatch.index + startMatch[0].length);
+  const endMatch = endRe ? rest.match(endRe) : null;
+  let chunk = endMatch ? rest.slice(0, endMatch.index) : rest.slice(0, maxLen || 300);
+  chunk = chunk.split("\n").map(s=>s.trim()).filter(s=> s && !/^[-+=|_.\s]+$/.test(s)).join(" ");
+  return chunk.replace(/\s+/g," ").trim();
+}
+function parseTransmittalDocText(text){
+  const norm = (text||"").replace(/\r/g,"");
+  return {
+    transmittalNo: grabText(norm, /Transmittal\s*#\s*#?\s*(\d+)/i) || grabText(norm, /Transmittal[^\d]{0,12}(\d+)/i),
+    date: grabText(norm, /\bDate\b\s*[:\n]?\s*([0-9]{1,2}[\/\-][0-9]{1,2}[\/\-][0-9]{2,4})/i),
+    jobNumber: grabText(norm, /Project\s*no\s*#?\s*[:\n]?\s*([A-Za-z0-9][A-Za-z0-9\-]{1,10})/i) || grabText(norm, /\bJob\s*(?:#|No\.?|Number)\s*[:\n]?\s*([A-Za-z0-9][A-Za-z0-9\-]{1,10})/i),
+    projectName: betweenLabels(norm, /Project\s*#/i, /\bLocation\b/i, 120) || betweenLabels(norm, /Project\s*Name\s*:?/i, /\n/, 120),
+    location: betweenLabels(norm, /\bLocation\b/i, /We are sending/i, 150),
+    remarks: betweenLabels(norm, /Remarks:?/i, /Sincerely/i, 500)
+  };
+}
+
+// Reads text out of a PDF using pdf.js — used when a detailer's transmittal or
+// cover sheet is a PDF instead of a Word document.
+async function extractPdfText(arrayBuffer){
+  if (window.pdfjsLib && !pdfjsLib.GlobalWorkerOptions.workerSrc){
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+  }
+  const doc = await pdfjsLib.getDocument({data:arrayBuffer}).promise;
+  let text = "";
+  const pageLimit = Math.min(doc.numPages, 5); // transmittal cover sheets are short; cap for speed
+  for (let i=1;i<=pageLimit;i++){
+    const page = await doc.getPage(i);
+    const content = await page.getTextContent();
+    text += content.items.map(it=>it.str).join("\n") + "\n";
+  }
+  return text;
+}
+
+function parseMisPieceMarks(text){
+  const lines = (text||"").replace(/\r/g,"").split("\n");
+  const assemblyTotals = {}, partTotals = {};
+  const NAME_PRETTY = {HANDRAIL:"Handrail",POST:"Post",PLATE:"Plate",CAP_PLATE:"Cap Plate",ROD:"Rod"};
+  for (const line of lines){
+    if (!/^[HW]#/.test(line)) continue;
+    const parts = line.split("#");
+    const profile = (parts[1]||"").trim();
+    const mark = (parts[4]||"").trim();
+    const qty = parseInt(parts[5],10) || 0;
+    const rawName = (parts[9]||"").trim();
+    if (!mark) continue;
+    const pretty = NAME_PRETTY[rawName] || (rawName ? rawName.charAt(0)+rawName.slice(1).toLowerCase() : (line[0]==="H"?"Assembly":"Part"));
+    const bucket = line[0] === "H" ? assemblyTotals : partTotals; // H = main assembly, W = sub-part/component
+    if (!bucket[mark]) bucket[mark] = {qty:0, desc:`${pretty}${profile?" — "+profile:""}`};
+    bucket[mark].qty += qty;
+  }
+  const toList = (totals)=> Object.keys(totals).map(mark=>({mark, qty:totals[mark].qty, desc:totals[mark].desc}));
+  return {assemblies: toList(assemblyTotals), parts: toList(partTotals)};
+}
+function looksLikePowerfabMis(text){
+  const sample = (text||"").slice(0,2000);
+  const hits = (sample.match(/^[HWA]#/gm) || []).length;
+  return hits >= 3;
+}
+
+// Tekla Structures' "KISS" export format — comma-delimited, starts with a
+// "KISS,..." header line, detail rows start with "D,". Column layout:
+// D, drawingNo, rev, assemblyMark, pieceMark, qty, profileType, profileSize, grade, length, -, role
+// A row where pieceMark === assemblyMark is the assembly-defining member (maps
+// to a Shop Drawing); every other non-blank pieceMark is a sub-component (maps
+// to a Part Drawing). Blank pieceMark rows are hardware/consumables (bolts,
+// screws) and aren't tracked as either.
+function looksLikeKissFormat(text){
+  const sample = (text||"").slice(0,300);
+  return /^KISS,/im.test(sample) || /^D,[^,]*,[^,]*,[^,]*,/m.test(sample);
+}
+function titleCaseWord(s){ return s ? s.charAt(0).toUpperCase()+s.slice(1).toLowerCase() : ""; }
+function parseKissPieceMarks(text){
+  const lines = (text||"").replace(/\r/g,"").split("\n");
+  const assemblyTotals = {}, partTotals = {};
+  for (const line of lines){
+    if (!/^D,/.test(line)) continue;
+    const f = line.split(",");
+    const assemblyMark = (f[3]||"").trim();
+    const pieceMark = (f[4]||"").trim();
+    const qty = parseInt(f[5],10) || 0;
+    const profileType = (f[6]||"").trim();
+    const profileSize = (f[7]||"").trim();
+    const role = (f[11]||"").trim();
+    if (!assemblyMark || !pieceMark) continue; // skip malformed rows and hardware/consumable lines
+    const desc = `${titleCaseWord(role) || "Member"}${profileType?" — "+profileType+(profileSize?" "+profileSize:""):""}`;
+    if (pieceMark === assemblyMark){
+      if (!assemblyTotals[assemblyMark]) assemblyTotals[assemblyMark] = {qty:0, desc};
+      assemblyTotals[assemblyMark].qty += (qty || 1);
+    } else {
+      if (!partTotals[pieceMark]) partTotals[pieceMark] = {qty:0, desc};
+      partTotals[pieceMark].qty += qty;
+    }
+  }
+  const toList = (totals)=> Object.keys(totals).map(mark=>({mark, qty:totals[mark].qty, desc:totals[mark].desc}));
+  return {assemblies: toList(assemblyTotals), parts: toList(partTotals)};
+}
+
+// Generic fallback for a piece/cut list that isn't the Powerfab MIS format —
+// works off column headers, so it tolerates whatever a given detailer calls
+// "mark" / "qty" / "description".
+function parseGenericCsvPieceMarks(text){
+  const rows = (text||"").replace(/\r/g,"").split("\n").filter(r=>r.trim());
+  if (rows.length < 2) return [];
+  const delim = rows[0].includes("\t") ? "\t" : (rows[0].split(";").length > rows[0].split(",").length ? ";" : ",");
+  const header = rows[0].split(delim).map(h=>h.trim().toLowerCase());
+  const idx = (names)=> header.findIndex(h=> names.some(n=>h.includes(n)));
+  const markIdx = idx(["mark","piece","part no","part #"]);
+  const qtyIdx = idx(["qty","quantity"]);
+  const descIdx = idx(["desc","profile","size","member"]);
+  if (markIdx === -1) return [];
+  const out = [];
+  for (let i=1;i<rows.length;i++){
+    const cells = rows[i].split(delim);
+    const mark = (cells[markIdx]||"").trim();
+    if (!mark) continue;
+    out.push({
+      mark,
+      qty: parseInt((cells[qtyIdx]||"").replace(/[^\d]/g,""),10) || 1,
+      desc: descIdx>=0 ? (cells[descIdx]||"").trim() : ""
+    });
+  }
+  return out;
+}
+
+async function parseTransmittalZip(zipFile){
+  const zip = await JSZip.loadAsync(zipFile);
+  const zipDisplayName = cleanPkgName(zipFile.name.replace(/\.zip$/i,""));
+
+  const allKeys = Object.keys(zip.files).filter(k=>{
+    if (zip.files[k].dir) return false;
+    const base = k.split("/").pop();
+    return base && !base.startsWith(".") && !/^thumbs\.db$/i.test(base) && !/^desktop\.ini$/i.test(base);
+  });
+
+  // Some detailers skip the "package name" folder layer entirely and put
+  // numbered category folders (e.g. "2. SHOP DRAWINGS", "4. NC_FILES")
+  // directly under the transmittal root — meaning the whole zip is one
+  // package. A folder like "NC_FILES" won't match our keyword list on its
+  // own, so first build a map of every folder's immediate children, letting
+  // us check "does a sibling folder at this level clearly look like a
+  // category folder?" — if so, treat this whole numbered set as the category
+  // layer even for members that don't individually match a keyword.
+  const NUMBERED_FOLDER_RE = /^\d{1,2}[\.\)]\s+/;
+  const childFoldersByParent = {};
+  for (const key of allKeys){
+    const segments = key.split("/").filter(Boolean);
+    for (let i=0;i<segments.length-1;i++){
+      const parent = segments.slice(0,i).join("/");
+      if (!childFoldersByParent[parent]) childFoldersByParent[parent] = new Set();
+      childFoldersByParent[parent].add(segments[i]);
+    }
+  }
+  function parentHasClassifiedSibling(parent){
+    const children = childFoldersByParent[parent];
+    if (!children) return false;
+    for (const c of children){ if (classifyByKeywords(c)) return true; }
+    return false;
+  }
+
+  // Classify every file: which folder segment (if any) marks it as a known
+  // category, and therefore where the "package boundary" (the folder ABOVE
+  // that category folder) sits. Files with no recognizable category folder
+  // fall back to filename-based classification and get grouped at the
+  // shallowest folder that holds them (or the zip root, as one package).
+  const fileInfos = allKeys.map(key=>{
+    const segments = key.split("/").filter(Boolean);
+    const base = segments[segments.length-1];
+    let catIdx = -1, cat = null;
+    for (let i=0;i<segments.length-1;i++){
+      const seg = segments[i];
+      const kwCat = classifyByKeywords(seg);
+      if (kwCat){ catIdx = i; cat = kwCat; break; }
+      const parent = segments.slice(0,i).join("/");
+      if (NUMBERED_FOLDER_RE.test(seg) && parentHasClassifiedSibling(parent)){
+        catIdx = i; // category confirmed by a sibling; label comes from the file itself below
+        break;
+      }
+    }
+    if (!cat) cat = classifyFile(base);
+    const pkgPath = catIdx >= 0 ? segments.slice(0, catIdx).join("/") : segments.slice(0, segments.length-1).join("/");
+    return {key, base, segments, cat, pkgPath};
+  });
+
+  // Find the transmittal document anywhere in the archive (docx, doc, or pdf),
+  // preferring one whose name actually contains "transmittal". As a weaker
+  // fallback, consider a shallow root-level doc/pdf — but skip anything that
+  // looks like a drawing sheet (numbered filename, "Rev" marker) so a flat zip
+  // full of loose drawing PDFs doesn't get misread as the cover sheet.
+  const looksLikeDrawingName = (base)=> /rev\s*\d/i.test(base) || /^[a-z]?\d{3,5}[\s\-_.]/i.test(base);
+  const transCandidates = fileInfos.filter(f => /\.(docx|doc|pdf)$/i.test(f.base));
+  let transFile = transCandidates.find(f => /transmittal/i.test(f.base))
+    || transCandidates.find(f => f.segments.length <= 2 && !looksLikeDrawingName(f.base));
+
+  let header = {transmittalNo:"", date:"", jobNumber:"", projectName:"", location:"", remarks:""};
+  let transmittalFound = false;
+  if (transFile){
+    try{
+      const ext = extOf(transFile.base);
+      const buf = await zip.files[transFile.key].async("arraybuffer");
+      let text = "";
+      if (ext === "docx") text = (await mammoth.extractRawText({arrayBuffer:buf})).value;
+      else if (ext === "pdf") text = await extractPdfText(buf);
+      // .doc (legacy binary Word) can't be read client-side — falls through to manual entry
+      if (text){
+        header = parseTransmittalDocText(text);
+        transmittalFound = !!(header.transmittalNo || header.jobNumber || header.projectName);
+      }
+    }catch(e){ console.error("transmittal parse failed", e); }
+  }
+
+  // Find piece/cut list candidates anywhere in the archive. .kss is Tekla's
+  // KISS export format specifically — a strong enough signal on its own that
+  // we don't require "MIS" or similar in the filename too (some detailers
+  // name it after the project instead, e.g. "ProjectName.kss").
+  const pieceCandidates = fileInfos.filter(f=>{
+    const ext = extOf(f.base);
+    return ext === "" || ext === "txt" || ext === "csv" || ext === "kss" || /mis|cutlist|cut list|piece.?list|bom/i.test(f.base);
+  });
+
+  // Group files into packages by pkgPath.
+  const packagesMap = {};
+  for (const f of fileInfos){
+    if (transFile && f.key === transFile.key) continue; // added back to every package below
+    if (f.cat === "Fabrication Data") continue; // aggregated per-package below
+    if (packagesMap[f.pkgPath] === undefined){
+      packagesMap[f.pkgPath] = {pkgPath:f.pkgPath, name:"", files:[], ncCount:0, assemblies:[], parts:[]};
+    }
+    packagesMap[f.pkgPath].files.push({name:f.base, category:f.cat, key:f.key});
+  }
+  // Fabrication/NC file counts per package
+  for (const f of fileInfos){
+    if (f.cat !== "Fabrication Data") continue;
+    if (packagesMap[f.pkgPath] === undefined){
+      packagesMap[f.pkgPath] = {pkgPath:f.pkgPath, name:"", files:[], ncCount:0, assemblies:[], parts:[]};
+    }
+    packagesMap[f.pkgPath].ncCount++;
+  }
+  // No package folders detected at all (fully flat zip) — treat the whole thing as one package.
+  if (Object.keys(packagesMap).length === 0){
+    packagesMap[""] = {pkgPath:"", name:"", files:[], ncCount:0, assemblies:[], parts:[]};
+  }
+
+  // Parse whichever piece-list candidates we found and attach to the matching package.
+  // Main assemblies (from H# lines / the Shop Drawings side) are what gets tracked;
+  // parts (W# lines / Part Drawings side) are kept for reference only.
+  for (const pc of pieceCandidates){
+    if (pc.segments.length > 6) continue; // sanity guard against runaway depth
+    try{
+      const text = await zip.files[pc.key].async("text");
+      const target = packagesMap[pc.pkgPath] || packagesMap[""];
+      if (!target) continue;
+      if (looksLikePowerfabMis(text)){
+        const {assemblies, parts} = parseMisPieceMarks(text);
+        target.assemblies = target.assemblies.concat(assemblies);
+        target.parts = target.parts.concat(parts);
+      } else if (looksLikeKissFormat(text)){
+        const {assemblies, parts} = parseKissPieceMarks(text);
+        target.assemblies = target.assemblies.concat(assemblies);
+        target.parts = target.parts.concat(parts);
+      } else if (extOf(pc.base) === "csv"){
+        const generic = parseGenericCsvPieceMarks(text);
+        if (generic.length) target.assemblies = target.assemblies.concat(generic);
+      }
+    }catch(e){ /* not a text file we can parse — ignore */ }
+  }
+
+  const packages = [];
+  for (const pkgPath of Object.keys(packagesMap)){
+    const pkg = packagesMap[pkgPath];
+    pkg.name = pkgPath ? cleanPkgName(pkgPath.split("/").pop()) : (zipDisplayName || "Package 1");
+    if (pkg.ncCount > 0) pkg.files.push({name:`CNC / NC Fabrication Data (${pkg.ncCount} files)`, category:"Fabrication Data"});
+    if (transFile) pkg.files.push({name:transFile.base, category:"Transmittal"});
+    packages.push(pkg);
+  }
+
+  return {header, packages, transmittalFound, zip};
+}
+
+/* ===================== SHOP CAPACITY SCHEDULER ===================== */
+/* Backward-schedules fabrication start dates from each package's completion
+   date and goal hours, leveled against a shared weekly shop-capacity ledger.
+   Earliest-due packages get first claim on any given week (EDD priority);
+   later-due packages that lose the contention for a shared week get pushed
+   to start earlier, reaching back into prior weeks for the hours they need. */
+
+function toDateOnly(d){ const x = parseDateLocal(d) || new Date(); x.setHours(0,0,0,0); return x; }
+function startOfWeek(d){ const x=toDateOnly(d); const day=(x.getDay()+6)%7; x.setDate(x.getDate()-day); return x; } // Monday
+function addWeeks(d,n){ const x=new Date(d); x.setDate(x.getDate()+7*n); return x; }
+function weekKeyOf(d){ return toDateOnly(d).toISOString().slice(0,10); }
+function fmtWeekLabel(wk){ return new Date(wk+"T00:00:00").toLocaleDateString('en-US',{month:'short',day:'2-digit'}); }
+
+function computeShopSchedule(lots, weeklyCapacity, todayInput){
+  const today = toDateOnly(todayInput || new Date());
+  const thisWeek = startOfWeek(today);
+
+  // The shop schedules backward from On-Site Date — that's the real deadline
+  // the shop needs to hit. Total Completion Date is a separate, informational
+  // overall-project milestone and does not drive this schedule.
+  const schedulable = lots.filter(l => l.goalHoursFab && l.goalHoursFab>0 && l.onSiteDate && l.fabricationStatus !== "Complete");
+  schedulable.sort((a,b)=>{
+    const da = new Date(a.onSiteDate), db = new Date(b.onSiteDate);
+    if (da - db !== 0) return da - db; // earliest due date first
+    return (b.goalHoursFab||0) - (a.goalHoursFab||0);
+  });
+
+  const ledger = {}, weeklyBreakdown = {};
+  function ensureWeek(wk){
+    if (ledger[wk]===undefined) ledger[wk] = weeklyCapacity;
+    if (!weeklyBreakdown[wk]) weeklyBreakdown[wk] = [];
+  }
+
+  const scheduleRows = [];
+  for (const lot of schedulable){
+    const deadline = toDateOnly(lot.onSiteDate);
+    let targetWeek = startOfWeek(deadline);
+    if (targetWeek < thisWeek) targetWeek = thisWeek; // already past due — cram into current week as best effort
+
+    let remaining = lot.goalHoursFab;
+    let cursor = new Date(targetWeek);
+    let earliestTouched = null;
+    const allocation = {};
+
+    while (remaining > 0){
+      const wk = weekKeyOf(cursor);
+      ensureWeek(wk);
+      const take = Math.min(ledger[wk], remaining);
+      if (take > 0){
+        ledger[wk] -= take;
+        remaining -= take;
+        allocation[wk] = (allocation[wk]||0) + take;
+        weeklyBreakdown[wk].push({lotId:lot.id, job:lot.job, lotNumber:lot.lotNumber, hours:take});
+        earliestTouched = wk;
+      }
+      if (cursor.getTime() <= thisWeek.getTime()) break; // can't schedule before this week
+      cursor = addWeeks(cursor, -1);
+    }
+
+    const shortfall = Math.max(0, remaining);
+    const suggestedStart = earliestTouched || weekKeyOf(thisWeek);
+    let status;
+    if (deadline < today) status = "Overdue";
+    else if (shortfall > 0) status = "At Risk";
+    else status = "On Track";
+
+    scheduleRows.push({
+      lotId: lot.id, job: lot.job, lotNumber: lot.lotNumber, project: lot.project,
+      goalHours: lot.goalHoursFab, deadlineDate: lot.onSiteDate,
+      suggestedStart, status, shortfallHours: shortfall, allocation
+    });
+  }
+
+  scheduleRows.sort((a,b)=> new Date(a.suggestedStart) - new Date(b.suggestedStart));
+  return {scheduleRows, weeklyBreakdown, ledger, weeklyCapacity, thisWeek: weekKeyOf(thisWeek)};
+}
+
+/* ===================== GANTT ===================== */
+
+let ganttJobFilter = "ALL";
+function renderGantt(){
+  const host = document.getElementById("view-gantt");
+  const headHtml = `<div class="page-head"><div><div class="page-title">Fabrication Gantt</div><div class="page-sub">BACKWARD-SCHEDULED FROM ON-SITE DATE · LEVELED TO SHOP CAPACITY</div></div></div>`;
+  const sched = computeShopSchedule(allLots(), shopWeeklyCapacity, new Date());
+  const thisWeek = sched.thisWeek;
+  const allRows = sched.scheduleRows;
+
+  if (!allRows.length){
+    host.innerHTML = headHtml + `<div class="tbl-wrap"><div class="empty"><div class="big">Nothing to schedule yet</div>Add <b>Goal Hours</b> and an <b>On-Site Date</b> to packages and they'll appear here on the timeline.</div></div>`;
+    return;
+  }
+
+  const jobs = Array.from(new Set(allRows.map(r=>r.job))).sort();
+  if (ganttJobFilter!=="ALL" && !jobs.includes(ganttJobFilter)) ganttJobFilter = "ALL";
+  const scheduleRows = (ganttJobFilter==="ALL") ? allRows : allRows.filter(r=>r.job===ganttJobFilter);
+  const filterPills = `<div class="pill-row" id="ganttJobPills"><span class="filter-pill${ganttJobFilter==="ALL"?" active":""}" data-job="ALL">All Jobs</span>${jobs.map(j=>`<span class="filter-pill${ganttJobFilter===j?" active":""}" data-job="${esc(j)}">${esc(j)}</span>`).join("")}</div>`;
+  function wireGanttPills(){
+    host.querySelectorAll("#ganttJobPills .filter-pill").forEach(p=>{
+      p.addEventListener("click", ()=>{ ganttJobFilter = p.dataset.job; renderGantt(); });
+    });
+  }
+
+  if (!scheduleRows.length){
+    host.innerHTML = headHtml + filterPills + `<div class="tbl-wrap"><div class="empty">No scheduled packages for this job.</div></div>`;
+    wireGanttPills();
+    return;
+  }
+
+  const COL_W = 46;
+  const startWk = startOfWeek(new Date(thisWeek+"T00:00:00"));
+  let minStart = startWk, maxEnd = startWk;
+  scheduleRows.forEach(r=>{
+    const s = startOfWeek(new Date(r.suggestedStart+"T00:00:00"));
+    const e = startOfWeek(toDateOnly(r.deadlineDate));
+    if (s < minStart) minStart = s;
+    if (e > maxEnd) maxEnd = e;
+  });
+  const rangeStart = new Date(Math.min(minStart.getTime(), startWk.getTime()));
+  const weeks = [];
+  let cur = new Date(rangeStart);
+  const endGuard = addWeeks(maxEnd, 1);
+  while (cur <= endGuard && weeks.length < 60){ weeks.push(weekKeyOf(cur)); cur = addWeeks(cur,1); }
+  const totalW = weeks.length * COL_W;
+  const idxOfWeek = wk => Math.max(0, Math.round((new Date(wk+"T00:00:00") - rangeStart)/(7*864e5)));
+  const todayIdx = idxOfWeek(weekKeyOf(startWk));
+
+  let head = `<div class="gantt-head" style="width:${totalW}px;">`;
+  weeks.forEach((wk,i)=>{ head += `<div class="gantt-week${i===todayIdx?' now':''}" style="width:${COL_W}px;">${fmtWeekLabel(wk)}</div>`; });
+  head += `</div>`;
+
+  const byProj = {};
+  scheduleRows.forEach(r=>{ const k = r.project||"—"; (byProj[k] = byProj[k]||[]).push(r); });
+  const statusClass = s => s==="On Track" ? "ontrack" : s==="At Risk" ? "atrisk" : "overdue";
+
+  let rowsHtml = "";
+  Object.keys(byProj).sort().forEach(proj=>{
+    rowsHtml += `<div class="gantt-proj"><span>${esc(proj)}</span></div>`;
+    byProj[proj].sort((a,b)=> new Date(a.suggestedStart)-new Date(b.suggestedStart)).forEach(r=>{
+      const s = idxOfWeek(weekKeyOf(startOfWeek(new Date(r.suggestedStart+"T00:00:00"))));
+      const e = idxOfWeek(weekKeyOf(startOfWeek(toDateOnly(r.deadlineDate))));
+      const left = s*COL_W;
+      const width = Math.max(COL_W, (e - s + 1)*COL_W);
+      const label = `${esc(r.lotNumber)} · ${esc(r.job)}`;
+      const meta = `${r.goalHours}h · due ${fmtDate(r.deadlineDate)}${r.shortfallHours>0?` · short ${r.shortfallHours.toFixed(0)}h`:""}`;
+      rowsHtml += `<div class="gantt-row" data-lot="${r.lotId}">
+        <div class="gantt-label" title="${label}">${label}</div>
+        <div class="gantt-track" style="width:${totalW}px;">
+          <div class="gantt-today-line" style="left:${todayIdx*COL_W}px;"></div>
+          <div class="gantt-bar ${statusClass(r.status)}" style="left:${left}px; width:${width}px;"><span class="gantt-bar-label">${meta}</span></div>
+        </div>
+      </div>`;
+    });
+  });
+
+  const legend = `<div class="gantt-legend">
+    <span><i class="ontrack"></i>On Track</span>
+    <span><i class="atrisk"></i>At Risk</span>
+    <span><i class="overdue"></i>Overdue</span>
+    <span><i class="today"></i>This week</span>
+    <span style="color:var(--text-low);">Bars run suggested fab start → on-site date · click a row to open the package</span>
+  </div>`;
+
+  host.innerHTML = headHtml + filterPills + legend + `<div class="gantt-wrap"><div class="gantt-scroll">
+    <div class="gantt-headrow"><div class="gantt-label gantt-corner">Package</div>${head}</div>
+    ${rowsHtml}
+  </div></div>`;
+
+  wireGanttPills();
+  host.querySelectorAll(".gantt-row").forEach(row=>{
+    row.addEventListener("click", ()=> openLot(row.dataset.lot));
+  });
+}
+
+/* ===================== NAV ===================== */
+
+function switchView(viewId){
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  document.getElementById(viewId).classList.add("active");
+  document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+  const nav = document.querySelector(`.nav-item[data-view="${viewId}"]`);
+  if (nav) nav.classList.add("active");
+  document.getElementById("sidebar").classList.remove("open");
+}
+
+document.querySelectorAll(".nav-item").forEach(item=>{
+  item.addEventListener("click", ()=>{
+    const v = item.dataset.view;
+    switchView(v);
+    renderView(v);
+  });
+});
+document.getElementById("menuBtn").addEventListener("click", ()=>{
+  document.getElementById("sidebar").classList.toggle("open");
+});
+
+/* ===================== RENDER: ROLE / TOPBAR ===================== */
+
+function initRoleSelect(){
+  const sel = document.getElementById("roleSelect");
+  sel.innerHTML = ROLES.map(r=>`<option value="${r}">${r}</option>`).join("");
+  sel.value = currentRole;
+  sel.addEventListener("change", ()=>{
+    currentRole = sel.value;
+    document.getElementById("newLotBtn").disabled = !canEdit("core") && currentRole!=="Admin" && currentRole!=="Project Manager";
+    document.getElementById("exportDataBtn").disabled = !canEdit("core") && currentRole!=="Admin" && currentRole!=="Project Manager";
+    if (currentLotId) renderLotDashboard(currentLotId);
+    else renderView(currentActiveView());
+  });
+}
+function currentActiveView(){
+  const v = document.querySelector(".view.active");
+  return v ? v.id : "view-active-jobs";
+}
+
+/* ===================== RENDER: TABLES ===================== */
+
+function tableHead(cols){ return "<thead><tr>"+cols.map(c=>`<th>${c}</th>`).join("")+"</tr></thead>"; }
+
+function renderStatRow(){
+  const lots = allLots();
+  const active = lots.filter(l=>l.stage < STAGES.length-1).length;
+  const holds = lots.filter(l=>l.bottleneck).length;
+  const shipping = lots.filter(l=>l.stage===STAGE_READY_TO_SHIP || l.stage===STAGE_SHIPPED).length;
+  const complete = lots.filter(l=>l.stage===STAGES.length-1).length;
+  document.getElementById("statRow").innerHTML = `
+    <div class="stat-card"><div class="stat-num">${lots.length}</div><div class="stat-lbl">Total Packages</div></div>
+    <div class="stat-card"><div class="stat-num">${active}</div><div class="stat-lbl">Active In Pipeline</div></div>
+    <div class="stat-card bad"><div class="stat-num">${holds}</div><div class="stat-lbl">On Hold</div></div>
+    <div class="stat-card warn"><div class="stat-num">${shipping}</div><div class="stat-lbl">Ready / Shipping</div></div>
+    <div class="stat-card good"><div class="stat-num">${complete}</div><div class="stat-lbl">Complete</div></div>
+  `;
+}
+
+function lotRowHTML(lot, extraCols){
+  const st = stageOverallStatus(lot);
+  return `<tr data-id="${lot.id}">
+    <td class="job-tag">${esc(lot.job)}</td>
+    <td>${esc(lot.project)}</td>
+    <td class="mono">${esc(lot.lotNumber)}</td>
+    <td class="mono">${esc(lot.seq)}</td>
+    <td>${esc(lot.pkgType)}</td>
+    <td class="mono">${esc(STAGES[lot.stage])}</td>
+    ${extraCols ? extraCols(lot) : ""}
+    <td>${esc(lot.responsible)}</td>
+    <td><span class="badge ${st.cls}">${st.txt}</span></td>
+    <td class="mono" style="color:var(--text-low)">${timeAgo(lot.updatedAt)}</td>
+  </tr>`;
+}
+
+function attachRowNav(tbody){
+  tbody.querySelectorAll("tr[data-id]").forEach(tr=>{
+    tr.addEventListener("click", ()=>openLot(tr.dataset.id));
+  });
+}
+
+function renderActiveJobs(){
+  renderStatRow();
+  const tbl = document.getElementById("tblActive");
+  tbl.querySelector("thead")?.remove();
+  tbl.innerHTML = tableHead(["Job #","Project","Lot","Seq","Package","Stage","Responsible","Status","Updated"]);
+  const tbody = document.createElement("tbody");
+  tbody.innerHTML = allLots().map(l=>lotRowHTML(l)).join("") || `<tr><td colspan="9"><div class="empty">No active lots yet.</div></td></tr>`;
+  tbl.appendChild(tbody);
+  attachRowNav(tbody);
+}
+
+function renderLotsByProject(){
+  const lots = allLots();
+  const groups = {};
+  lots.forEach(l=>{ (groups[l.project] = groups[l.project]||[]).push(l); });
+  const el = document.getElementById("projectGroups");
+  el.innerHTML = Object.keys(groups).sort().map(proj=>{
+    const rows = groups[proj].map(l=>lotRowHTML(l)).join("");
+    return `<div style="margin-bottom:22px;">
+      <div class="section-h">${esc(proj)} <span style="color:var(--text-low); font-weight:400;">(${groups[proj][0].job})</span></div>
+      <div class="tbl-wrap"><table>${tableHead(["Job #","Project","Lot","Seq","Package","Stage","Responsible","Status","Updated"])}<tbody>${rows}</tbody></table></div>
+    </div>`;
+  }).join("") || `<div class="empty">No lots yet.</div>`;
+  el.querySelectorAll("tr[data-id]").forEach(tr=>tr.addEventListener("click", ()=>openLot(tr.dataset.id)));
+}
+
+function renderShop(){
+  const tbl = document.getElementById("tblShop");
+  tbl.innerHTML = tableHead(["Job #","Project","Lot","Package","Material","Fabrication","Paint/Galv","Bottleneck","Updated"]);
+  const tbody = document.createElement("tbody");
+  tbody.innerHTML = allLots().filter(l=>l.stage<=STAGE_PAINT).map(l=>`
+    <tr data-id="${l.id}">
+      <td class="job-tag">${esc(l.job)}</td><td>${esc(l.project)}</td><td class="mono">${esc(l.lotNumber)}</td><td>${esc(l.pkgType)}</td>
+      <td><span class="badge ${badgeClass(l.materialStatus)}">${l.materialStatus}</span></td>
+      <td><span class="badge ${badgeClass(l.fabricationStatus)}">${l.fabricationStatus}</span></td>
+      <td><span class="badge ${badgeClass(l.paintStatus)}">${l.paintStatus}</span></td>
+      <td style="color:${l.bottleneck?'var(--bad)':'var(--text-low)'}; font-size:11.5px;">${esc(l.bottleneck)||'—'}</td>
+      <td class="mono" style="color:var(--text-low)">${timeAgo(l.updatedAt)}</td>
+    </tr>`).join("") || `<tr><td colspan="9"><div class="empty">Nothing currently in shop production.</div></td></tr>`;
+  tbl.appendChild(tbody);
+  attachRowNav(tbody);
+}
+
+function renderShipping(){
+  const tbl = document.getElementById("tblShip");
+  tbl.innerHTML = tableHead(["Job #","Project","Lot","Package","Shipping Status","Ship Date","Responsible","Updated"]);
+  const tbody = document.createElement("tbody");
+  tbody.innerHTML = allLots().filter(l=>l.stage>=STAGE_PAINT && l.stage<=STAGE_DELIVERED).map(l=>`
+    <tr data-id="${l.id}">
+      <td class="job-tag">${esc(l.job)}</td><td>${esc(l.project)}</td><td class="mono">${esc(l.lotNumber)}</td><td>${esc(l.pkgType)}</td>
+      <td><span class="badge ${badgeClass(l.shippingStatus)}">${l.shippingStatus}</span></td>
+      <td class="mono">${l.shipDate?fmtDate(l.shipDate):'—'}</td>
+      <td>${esc(l.responsible)}</td>
+      <td class="mono" style="color:var(--text-low)">${timeAgo(l.updatedAt)}</td>
+    </tr>`).join("") || `<tr><td colspan="8"><div class="empty">No lots in the shipping window.</div></td></tr>`;
+  tbl.appendChild(tbody);
+  attachRowNav(tbody);
+}
+
+function renderField(){
+  const tbl = document.getElementById("tblField");
+  tbl.innerHTML = tableHead(["Job #","Project","Lot","Package","Field Delivery","Install Status","Responsible","Updated"]);
+  const tbody = document.createElement("tbody");
+  tbody.innerHTML = allLots().filter(l=>l.stage>=STAGE_SHIPPED).map(l=>`
+    <tr data-id="${l.id}">
+      <td class="job-tag">${esc(l.job)}</td><td>${esc(l.project)}</td><td class="mono">${esc(l.lotNumber)}</td><td>${esc(l.pkgType)}</td>
+      <td><span class="badge ${badgeClass(l.fieldDeliveryStatus)}">${l.fieldDeliveryStatus}</span></td>
+      <td><span class="badge ${badgeClass(l.installStatus)}">${l.installStatus}</span></td>
+      <td>${esc(l.responsible)}</td>
+      <td class="mono" style="color:var(--text-low)">${timeAgo(l.updatedAt)}</td>
+    </tr>`).join("") || `<tr><td colspan="8"><div class="empty">No lots delivered to site yet.</div></td></tr>`;
+  tbl.appendChild(tbody);
+  attachRowNav(tbody);
+}
+
+function renderAttention(){
+  const tbl = document.getElementById("tblAttn");
+  tbl.innerHTML = tableHead(["Job #","Project","Lot","Issue","Stage","Responsible","Since"]);
+  const tbody = document.createElement("tbody");
+  const flagged = allLots().filter(l=>l.bottleneck || (l.shipDate && new Date(l.shipDate) < new Date() && l.stage < STAGE_SHIPPED));
+  tbody.innerHTML = flagged.map(l=>{
+    const issue = l.bottleneck || "Ship date passed, not yet ready to ship";
+    return `<tr data-id="${l.id}">
+      <td class="job-tag">${esc(l.job)}</td><td>${esc(l.project)}</td><td class="mono">${esc(l.lotNumber)}</td>
+      <td style="color:var(--bad); font-weight:600; font-size:12px;">${esc(issue)}</td>
+      <td class="mono">${STAGES[l.stage]}</td><td>${esc(l.responsible)}</td>
+      <td class="mono" style="color:var(--text-low)">${timeAgo(l.updatedAt)}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="7"><div class="empty">Nothing held up right now. Clean board.</div></td></tr>`;
+  tbl.appendChild(tbody);
+  attachRowNav(tbody);
+}
+
+function renderRecent(){
+  const items = [];
+  allLots().forEach(l=>{
+    (l.notes||[]).slice(0,3).forEach(n=>items.push({lot:l, note:n}));
+  });
+  items.sort((a,b)=>b.note.ts-a.note.ts);
+  const el = document.getElementById("recentFeed");
+  el.innerHTML = items.slice(0,20).map(({lot,note})=>`
+    <div class="note-item ${note.type==='audit'?'audit':''}" data-id="${lot.id}" style="cursor:pointer;">
+      <div class="note-meta"><span>${esc(note.user)} · ${note.role}</span><span>${timeAgo(note.ts)}</span><span class="mono" style="color:var(--safety)">${esc(lot.job)} / ${esc(lot.lotNumber)}</span></div>
+      <div class="note-body">${note.type==='audit' ? auditLine(note) : esc(note.text)}</div>
+    </div>`).join("") || `<div class="empty">No activity yet.</div>`;
+  el.querySelectorAll("[data-id]").forEach(d=>d.addEventListener("click", ()=>openLot(d.dataset.id)));
+}
+
+function auditLine(n){
+  if (n.field) return `Changed <b>${esc(n.field)}</b> from <span style="color:var(--text-low)">${esc(n.old)}</span> → <span style="color:var(--good)">${esc(n.new)}</span>${n.text?" — "+esc(n.text):""}`;
+  return esc(n.text);
+}
+
+/* ===================== ALL LOTS + FILTER/SEARCH ===================== */
+
+let activeFilter = "all";
+function renderAllLots(){
+  const pills = document.getElementById("filterPills");
+  const filters = [["all","All"],["active","Active"],["hold","On Hold"],["shop","In Shop"],["shipping","Shipping"],["field","Field"],["complete","Complete"]];
+  pills.innerHTML = filters.map(([k,l])=>`<div class="filter-pill ${activeFilter===k?'active':''}" data-f="${k}">${l}</div>`).join("");
+  pills.querySelectorAll(".filter-pill").forEach(p=>p.addEventListener("click", ()=>{ activeFilter=p.dataset.f; renderAllLots(); }));
+
+  let lots = allLots();
+  const q = document.getElementById("globalSearch").value.trim().toLowerCase();
+  if (q){
+    lots = lots.filter(l => [l.job,l.project,l.lotNumber,l.seq,l.pkgType,l.responsible,STAGES[l.stage],...(l.assemblies||[]).map(p=>p.mark),...(l.parts||[]).map(p=>p.mark),...(l.files||[]).map(f=>f.name)]
+      .some(v=>(v+"").toLowerCase().includes(q)));
+  }
+  if (activeFilter==="active") lots = lots.filter(l=>l.stage<STAGES.length-1 && !l.bottleneck);
+  if (activeFilter==="hold") lots = lots.filter(l=>l.bottleneck);
+  if (activeFilter==="shop") lots = lots.filter(l=>l.stage<=STAGE_PAINT);
+  if (activeFilter==="shipping") lots = lots.filter(l=>l.stage>=STAGE_READY_TO_SHIP&&l.stage<=STAGE_DELIVERED);
+  if (activeFilter==="field") lots = lots.filter(l=>l.stage>=STAGE_DELIVERED);
+  if (activeFilter==="complete") lots = lots.filter(l=>l.stage===STAGES.length-1);
+
+  const tbl = document.getElementById("tblAll");
+  tbl.innerHTML = tableHead(["Job #","Project","Lot","Seq","Package","Stage","Responsible","Status","Updated"]);
+  const tbody = document.createElement("tbody");
+  tbody.innerHTML = lots.map(l=>lotRowHTML(l)).join("") || `<tr><td colspan="9"><div class="empty">No lots match.</div></td></tr>`;
+  tbl.appendChild(tbody);
+  attachRowNav(tbody);
+}
+
+document.getElementById("globalSearch").addEventListener("input", ()=>{
+  switchView("view-all-lots");
+  renderAllLots();
+});
+
+/* ===================== SCAN ===================== */
+document.getElementById("scanGoBtn").addEventListener("click", ()=>{
+  const v = document.getElementById("scanInput").value.trim();
+  if (lotsCache[v]) openLot(v);
+  else alert("No package found with ID: " + v);
+});
+
+/* ===================== VIEW ROUTER ===================== */
+
+function renderView(id){
+  if (id==="view-active-jobs") renderActiveJobs();
+  else if (id==="view-lots-project") renderLotsByProject();
+  else if (id==="view-shop") renderShop();
+  else if (id==="view-shipping") renderShipping();
+  else if (id==="view-field") renderField();
+  else if (id==="view-attention") renderAttention();
+  else if (id==="view-recent") renderRecent();
+  else if (id==="view-all-lots") renderAllLots();
+  else if (id==="view-print-center") renderPrintCenter();
+  else if (id==="view-calendar") renderCapacityView();
+  else if (id==="view-gantt") renderGantt();
+}
+
+/* ===================== NEW PACKAGE MODAL ===================== */
+
+let activePkgTab = "upload";
+
+function resetNewPkgModal(){
+  activePkgTab = "upload";
+  parsedPackages = [];
+  parsedHeader = {};
+  parsedZip = null;
+  parsedZipFileName = "";
+  document.querySelectorAll(".pkg-tab").forEach(t=>t.classList.toggle("active", t.dataset.pkgtab==="upload"));
+  document.getElementById("pkgpane-upload").classList.add("active");
+  document.getElementById("pkgpane-manual").classList.remove("active");
+  document.getElementById("pkgDropZone").style.display = "";
+  document.getElementById("pkgParseStatus").style.display = "none";
+  document.getElementById("pkgReview").style.display = "none";
+  document.getElementById("pkgZipInput").value = "";
+  document.getElementById("newPkgModalTitle").textContent = "Add a Package";
+  ["f-project","f-job","f-lot","f-seq","f-resp","f-hours","f-complete","f-site","f-notes"].forEach(fid=>document.getElementById(fid).value="");
+}
+
+document.getElementById("newLotBtn").addEventListener("click", ()=>{
+  resetNewPkgModal();
+  document.getElementById("newLotModal").classList.add("active");
+});
+document.querySelectorAll("[data-close]").forEach(b=>{
+  b.addEventListener("click", ()=> document.getElementById(b.dataset.close).classList.remove("active"));
+});
+
+document.querySelectorAll(".pkg-tab").forEach(tab=>{
+  tab.addEventListener("click", ()=>{
+    activePkgTab = tab.dataset.pkgtab;
+    document.querySelectorAll(".pkg-tab").forEach(t=>t.classList.toggle("active", t===tab));
+    document.getElementById("pkgpane-upload").classList.toggle("active", activePkgTab==="upload");
+    document.getElementById("pkgpane-manual").classList.toggle("active", activePkgTab==="manual");
+  });
+});
+
+const pkgDropZone = document.getElementById("pkgDropZone");
+pkgDropZone.addEventListener("click", ()=>document.getElementById("pkgZipInput").click());
+pkgDropZone.addEventListener("dragover", (e)=>{ e.preventDefault(); pkgDropZone.style.borderColor="var(--safety)"; });
+pkgDropZone.addEventListener("dragleave", ()=>{ pkgDropZone.style.borderColor=""; });
+pkgDropZone.addEventListener("drop", (e)=>{
+  e.preventDefault(); pkgDropZone.style.borderColor="";
+  if (e.dataTransfer.files.length) runPackageParse(e.dataTransfer.files[0]);
+});
+document.getElementById("pkgZipInput").addEventListener("change", (e)=>{
+  if (e.target.files.length) runPackageParse(e.target.files[0]);
+});
+
+async function runPackageParse(file){
+  if (!/\.zip$/i.test(file.name)){ alert("Please upload the .zip file your detailer sent."); return; }
+  document.getElementById("pkgParseStatus").style.display = "";
+  document.getElementById("pkgReview").style.display = "none";
+  document.getElementById("pkgParseLine").textContent = "Reading transmittal package…";
+  try{
+    const {header, packages, transmittalFound, zip} = await parseTransmittalZip(file);
+    document.getElementById("pkgParseLine").textContent = transmittalFound
+      ? `Transmittal #${header.transmittalNo||"—"} read successfully.`
+      : "No transmittal cover sheet recognized — files were still sorted and piece marks parsed where possible. Confirm the project info below.";
+    const defaultSeq = header.transmittalNo ? `TRANS-${header.transmittalNo}` : "";
+    parsedPackages = packages.map(p=>({...p, checked:true, pkgType: guessCategory(p.name), seq: defaultSeq, goalHoursFab: null, completionDate: "", onSiteDate: "", submittalNotes: header.remarks || ""}));
+    parsedHeader = header;
+    parsedZip = zip;
+    parsedZipFileName = file.name.replace(/\.zip$/i, "");
+    document.getElementById("pr-project").value = header.projectName || "";
+    document.getElementById("pr-job").value = header.jobNumber || "";
+    document.getElementById("pr-trans").value = header.transmittalNo ? `#${header.transmittalNo}${header.date ? " · "+header.date : ""}` : "Not found in package";
+    document.getElementById("pr-resp").value = "";
+    document.getElementById("newPkgModalTitle").textContent = `Add ${packages.length>1?packages.length+" Packages":"Package"} From Transmittal`;
+    renderPkgFoundList();
+    document.getElementById("pkgReview").style.display = "";
+  }catch(e){
+    console.error(e);
+    document.getElementById("pkgParseLine").innerHTML = `<span class="pkg-error">Couldn't read that file — make sure it's the .zip exactly as sent by the detailer.</span>`;
+  }
+}
+
+function renderPkgFoundList(){
+  const el = document.getElementById("pkgFoundList");
+  if (!parsedPackages.length){
+    el.innerHTML = `<div class="pkg-error">No package folders found inside the zip (expected folders like "Shop Drawings" / "Erection Drawings"). Try Enter Manually instead.</div>`;
+    return;
+  }
+  el.innerHTML = `<div class="pkg-found-group"><h4>Packages Found In This Transmittal (${parsedPackages.length})</h4>
+    <p class="pkg-hint" style="margin-top:-4px;">Shop and Erection drawings get the QR code stamped into the top-right corner automatically — a stamped set downloads as soon as you create the package. Confirm or edit the details below for each package.</p>` +
+    parsedPackages.map((p,i)=>{
+      const dwgCount = p.files.filter(f=>["Shop Drawing","Erection Drawing","Part Drawing","Drawing"].includes(f.category)).length;
+      const stampCount = p.files.filter(f=>["Shop Drawing","Erection Drawing"].includes(f.category) && f.key).length;
+      return `<div class="pkg-card">
+        <input type="checkbox" data-pkgidx="${i}" ${p.checked?"checked":""}>
+        <div class="pkg-card-body">
+          <div class="form-grid-2" style="margin-bottom:10px; grid-template-columns:repeat(3,1fr);">
+            <div class="form-row" style="margin-bottom:0;"><label>Package Name</label><input type="text" data-field="name" data-pkgidx="${i}" value="${esc(p.name)}"></div>
+            <div class="form-row" style="margin-bottom:0;"><label>Sequence</label><input type="text" data-field="seq" data-pkgidx="${i}" value="${esc(p.seq)}" placeholder="e.g. SEQ-04"></div>
+            <div class="form-row" style="margin-bottom:0;"><label>Goal Hours — Fabrication</label><input type="number" min="0" step="0.5" data-field="goalHoursFab" data-pkgidx="${i}" value="${p.goalHoursFab ?? ""}" placeholder="e.g. 40"></div>
+            <div class="form-row" style="margin-bottom:0;"><label>Total Completion Date</label><input type="date" data-field="completionDate" data-pkgidx="${i}" value="${esc(p.completionDate)}"></div>
+            <div class="form-row" style="margin-bottom:0;"><label>On-Site Date (Field)</label><input type="date" data-field="onSiteDate" data-pkgidx="${i}" value="${esc(p.onSiteDate)}"></div>
+          </div>
+          <div class="form-row" style="margin-bottom:10px;"><label>Notes for Submittal Package (used in the shop release email)</label><textarea class="note-input" style="min-height:50px; margin-bottom:0;" data-field="submittalNotes" data-pkgidx="${i}">${esc(p.submittalNotes)}</textarea></div>
+          <div class="pkg-card-meta">
+            <span>${dwgCount} drawings</span>
+            <span>${p.assemblies.length} assemblies</span>
+            <span>${p.parts.length} parts (reference)</span>
+            <span>${p.files.length} files total</span>
+            <span>Guessed category: ${esc(p.pkgType)}</span>
+          </div>
+          <div class="pkg-card-meta" style="margin-top:4px;">
+            <span style="color:var(--safety);">🔳 ${stampCount} sheet${stampCount===1?"":"s"} will be QR-stamped (top right)</span>
+          </div>
+        </div>
+      </div>`;
+    }).join("") + `</div>`;
+  el.querySelectorAll("input[type=checkbox]").forEach(cb=>{
+    cb.addEventListener("change", ()=>{ parsedPackages[cb.dataset.pkgidx].checked = cb.checked; });
+  });
+  el.querySelectorAll("input[data-field], textarea[data-field]").forEach(inp=>{
+    inp.addEventListener("input", ()=>{
+      const idx = inp.dataset.pkgidx, field = inp.dataset.field;
+      if (field === "goalHoursFab") parsedPackages[idx][field] = inp.value ? parseFloat(inp.value) : null;
+      else parsedPackages[idx][field] = inp.value;
+    });
+  });
+}
+
+document.getElementById("createLotBtn").addEventListener("click", async ()=>{
+  if (activePkgTab === "upload"){
+    const project = document.getElementById("pr-project").value.trim();
+    const job = document.getElementById("pr-job").value.trim();
+    const responsible = document.getElementById("pr-resp").value.trim();
+    const toCreate = parsedPackages.filter(p=>p.checked);
+    if (!toCreate.length){ alert("Upload a transmittal package first, or switch to Enter Manually."); return; }
+    if (!project || !job){ alert("Project name and job number are required — confirm them above."); return; }
+
+    const createBtn = document.getElementById("createLotBtn");
+    const origBtnText = createBtn.textContent;
+    createBtn.disabled = true;
+
+    const idx = await storageGet(IDX_KEY, true) || [];
+    let lastId = null;
+    const stampedByPackage = []; // [{pkgName, files:[{name,bytes}]}]
+    const createdLots = [];
+
+    for (const p of toCreate){
+      let id = `${job}-${slugify(p.name)}`;
+      if (lotsCache[id] || idx.includes(id)) id = id + "-" + Date.now().toString(36).slice(-4);
+      const lot = seedLot({
+        id, project, job, lotNumber:p.name, seq:p.seq, pkgType:p.pkgType, responsible,
+        goalHoursFab:p.goalHoursFab, completionDate:p.completionDate, onSiteDate:p.onSiteDate, submittalNotes:p.submittalNotes
+      });
+      lot.files = p.files.map((f,i)=>({id:`f${Date.now()}${i}`, name:f.name, category:f.category, uploadedBy: roleToUser(currentRole), date:new Date().toISOString().slice(0,10)}));
+      lot.assemblies = p.assemblies;
+      lot.parts = p.parts;
+
+      // Auto-stamp every Shop Drawing / Erection Drawing sheet with the QR code
+      // (top-right corner) using the PDF bytes already sitting in the uploaded zip.
+      const drawingFiles = p.files.filter(f => f.key && (f.category==="Shop Drawing" || f.category==="Erection Drawing"));
+      let stampedCount = 0;
+      if (drawingFiles.length && parsedZip){
+        try{
+          createBtn.textContent = `Stamping ${p.name}…`;
+          const qrUrl = await makeQRDataURL(qrPayloadForLot(lot), 300);
+          const qrBytes = dataURLToUint8Array(qrUrl);
+          const stampedFiles = [];
+          for (const df of drawingFiles){
+            try{
+              const bytes = await parsedZip.files[df.key].async("arraybuffer");
+              const outBytes = await stampPdfBytes(bytes, qrBytes, `${lot.job} / ${lot.lotNumber}`, "top-right");
+              stampedFiles.push({name:`stamped-${df.name}`, bytes:outBytes});
+            }catch(e){ console.error("auto-stamp failed for", df.name, e); }
+          }
+          if (stampedFiles.length){
+            stampedByPackage.push({pkgName:p.name, files:stampedFiles});
+            stampedCount = stampedFiles.length;
+          }
+        }catch(e){ console.error("auto-stamp step failed", e); }
+      }
+
+      logAudit(lot, "", "", "", `Package created from uploaded transmittal package (${p.files.length} files, ${p.assemblies.length} assemblies, ${p.parts.length} parts detected).`);
+      if (stampedCount){
+        logAudit(lot, "", "", "", `${stampedCount} Shop/Erection drawing(s) auto-stamped with QR code (top right) on upload.`);
+      }
+      await persistLot(lot);
+      idx.push(id);
+      lastId = id;
+      createdLots.push(lot);
+    }
+    await persistIndex(idx);
+
+    // Package the stamped drawings into one ready-to-download zip.
+    if (stampedByPackage.length){
+      createBtn.textContent = "Packaging stamped drawings…";
+      try{
+        const totalFiles = stampedByPackage.reduce((n,p)=>n+p.files.length,0);
+        const zip = new JSZip();
+        if (stampedByPackage.length === 1){
+          stampedByPackage[0].files.forEach(f=> zip.file(f.name, f.bytes));
+        } else {
+          stampedByPackage.forEach(pkg=>{
+            pkg.files.forEach(f=> zip.file(`${pkg.pkgName}/${f.name}`, f.bytes));
+          });
+        }
+        const zipBlob = await zip.generateAsync({type:"blob"});
+        const transmittalTag = parsedHeader.transmittalNo ? `TRANS-${parsedHeader.transmittalNo}` : slugify(parsedZipFileName || "transmittal");
+        downloadBlob(zipBlob, `${slugify(job)}-${transmittalTag}-stamped-drawings.zip`);
+        console.log(`Auto-stamped ${totalFiles} drawing(s) across ${stampedByPackage.length} package(s).`);
+      }catch(e){ console.error("stamped-drawing packaging failed", e); }
+    }
+
+    // Generate and download printed labels — one file per PHYSICAL PIECE
+    // (instance-numbered, e.g. "Instance 3 of 95"), assemblies and parts kept
+    // in two separate zips per the shop's request.
+    const lotsWithAssemblies = createdLots.filter(l => l.assemblies && l.assemblies.length);
+    if (lotsWithAssemblies.length){
+      createBtn.textContent = "Generating assembly labels…";
+      try{
+        const zipBlob = await buildInstanceLabelZip(lotsWithAssemblies, "assembly", "4x2",
+          (done,total)=>{ createBtn.textContent = `Generating assembly labels… (${done}/${total})`; });
+        if (zipBlob){
+          const labelFileBase = lotsWithAssemblies.length === 1
+            ? `${slugify(lotsWithAssemblies[0].job)}-${slugify(lotsWithAssemblies[0].lotNumber)}`
+            : `${slugify(job)}-multi-package`;
+          downloadBlob(zipBlob, `${labelFileBase}-assembly-labels.zip`);
+          lotsWithAssemblies.forEach(l => logAudit(l, "", "", "", `Assembly labels generated (one file per instance) and downloaded.`));
+          for (const l of lotsWithAssemblies) await persistLot(l);
+        }
+      }catch(e){ console.error("assembly label zip failed", e); }
+    }
+
+    const lotsWithParts = createdLots.filter(l => l.parts && l.parts.length);
+    if (lotsWithParts.length){
+      createBtn.textContent = "Generating part labels…";
+      try{
+        const zipBlob = await buildInstanceLabelZip(lotsWithParts, "part", "4x2",
+          (done,total)=>{ createBtn.textContent = `Generating part labels… (${done}/${total})`; });
+        if (zipBlob){
+          const labelFileBase = lotsWithParts.length === 1
+            ? `${slugify(lotsWithParts[0].job)}-${slugify(lotsWithParts[0].lotNumber)}`
+            : `${slugify(job)}-multi-package`;
+          downloadBlob(zipBlob, `${labelFileBase}-part-labels.zip`);
+          lotsWithParts.forEach(l => logAudit(l, "", "", "", `Part labels generated (one file per instance) and downloaded.`));
+          for (const l of lotsWithParts) await persistLot(l);
+        }
+      }catch(e){ console.error("part label zip failed", e); }
+    }
+
+    createBtn.disabled = false;
+    createBtn.textContent = origBtnText;
+    document.getElementById("newLotModal").classList.remove("active");
+    switchView("view-active-jobs");
+    renderActiveJobs();
+    if (createdLots.length) await showReleaseEmailModal(createdLots);
+    if (lastId) openLot(lastId);
+    return;
+  }
+
+  // manual flow
+  const project = document.getElementById("f-project").value.trim();
+  const job = document.getElementById("f-job").value.trim();
+  const lotNumber = document.getElementById("f-lot").value.trim();
+  const seq = document.getElementById("f-seq").value.trim();
+  const pkgType = document.getElementById("f-pkg").value;
+  const responsible = document.getElementById("f-resp").value.trim();
+  const goalHoursFab = document.getElementById("f-hours").value ? parseFloat(document.getElementById("f-hours").value) : null;
+  const completionDate = document.getElementById("f-complete").value;
+  const onSiteDate = document.getElementById("f-site").value;
+  const submittalNotes = document.getElementById("f-notes").value.trim();
+  if (!project || !job || !lotNumber){ alert("Project, Job #, and Package Name are required."); return; }
+  const id = `${job}-${slugify(lotNumber)}`;
+  if (lotsCache[id]){ alert("A package with this name already exists on this job."); return; }
+  const lot = seedLot({id, project, job, lotNumber, seq, pkgType, responsible, goalHoursFab, completionDate, onSiteDate, submittalNotes});
+  logAudit(lot, "", "", "", "Package created manually.");
+  await persistLot(lot);
+  const idx = await storageGet(IDX_KEY, true) || [];
+  idx.push(id);
+  await persistIndex(idx);
+  document.getElementById("newLotModal").classList.remove("active");
+  switchView("view-active-jobs");
+  renderActiveJobs();
+  openLot(id);
+});
+
+/* ===================== LOT DASHBOARD ===================== */
+
+function qrPayloadForLot(lot){
+  return `${location.href.split('#')[0].split('?')[0]}?lot=${encodeURIComponent(lot.id)}`;
+}
+
+function openLot(id){
+  currentLotId = id;
+  activeLotTab = "overview";
+  switchView("view-lot-dashboard");
+  renderLotDashboard(id);
+}
+
+function stepperHTML(lot){
+  return `<div class="stepper"><div class="stepper-track">
+    ${STAGES.map((s,i)=>`
+      <div class="step ${i<lot.stage?'done':''} ${i===lot.stage?'current':''}" data-stage="${i}">
+        <div class="line"></div>
+        <div class="bubble">${i<lot.stage?'✓':i+1}</div>
+        <div class="lbl">${s}</div>
+      </div>`).join("")}
+  </div></div>`;
+}
+
+function renderLotDashboard(id){
+  const lot = lotsCache[id];
+  const view = document.getElementById("view-lot-dashboard");
+  if (!lot){ view.innerHTML = `<div class="empty">Package not found.</div>`; return; }
+  const st = stageOverallStatus(lot);
+  const editStage = canEdit("stage");
+
+  view.innerHTML = `
+    <span class="back-link" id="backToLots">← BACK TO ALL PACKAGES</span>
+    <div class="traveler">
+      <div class="traveler-head">
+        <div class="traveler-ids">
+          <div class="tid"><label>Project</label><span class="proj">${esc(lot.project)}</span></div>
+          <div class="tid"><label>Job #</label><span>${esc(lot.job)}</span></div>
+          <div class="tid"><label>Package #</label><span>${esc(lot.lotNumber)}</span></div>
+          <div class="tid"><label>Sequence</label><span>${esc(lot.seq)}</span></div>
+          <div class="tid"><label>Category</label><span>${esc(lot.pkgType)}</span></div>
+          <div class="tid"><label>Responsible</label><span>${esc(lot.responsible)}</span></div>
+          <div class="tid"><label>Status</label><span class="badge ${st.cls}" style="font-size:11px;">${st.txt}</span></div>
+          <div class="tid"><label>Last Updated</label><span style="font-size:12px; font-weight:500;">${fmtDate(lot.updatedAt)} · ${timeAgo(lot.updatedAt)}</span></div>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
+          <div class="qr-block">
+            <div id="qrHolder"></div>
+            <div class="qr-cap">${esc(lot.lotNumber)}</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:center;">
+            <button class="btn-sm" id="quickPrintTagBtn" style="font-size:11px; padding:6px 9px;">🖨 Print Tag</button>
+            <button class="btn-sm" id="quickStampBtn" style="font-size:11px; padding:6px 9px;">📎 Stamp Drawings</button>
+            <button class="btn-sm" id="quickEmailBtn" style="font-size:11px; padding:6px 9px;">✉ Release Email</button>
+            <button class="btn-sm" id="quickAsmLabelsBtn" style="font-size:11px; padding:6px 9px;">🏷 Assembly Labels</button>
+            <button class="btn-sm" id="quickPartLabelsBtn" style="font-size:11px; padding:6px 9px;">🏷 Part Labels</button>
+          </div>
+        </div>
+      </div>
+      ${lot.bottleneck ? `<div class="hold-banner"><span class="ic">⚠</span> HOLD / BOTTLENECK: ${esc(lot.bottleneck)}</div>` : ""}
+      ${stepperHTML(lot)}
+      <div class="tabs">
+        <div class="tab ${activeLotTab==='overview'?'active':''}" data-tab="overview">Overview</div>
+        <div class="tab ${activeLotTab==='files'?'active':''}" data-tab="files">Files &amp; Drawings</div>
+        <div class="tab ${activeLotTab==='assemblies'?'active':''}" data-tab="assemblies">Assemblies</div>
+        <div class="tab ${activeLotTab==='parts'?'active':''}" data-tab="parts">Parts</div>
+        <div class="tab ${activeLotTab==='photos'?'active':''}" data-tab="photos">Photos / QC</div>
+        <div class="tab ${activeLotTab==='notes'?'active':''}" data-tab="notes">Notes &amp; Audit Trail</div>
+      </div>
+      <div id="tabpanes"></div>
+    </div>
+  `;
+
+  document.getElementById("backToLots").addEventListener("click", ()=>{ currentLotId=null; switchView("view-all-lots"); renderAllLots(); });
+  document.getElementById("quickPrintTagBtn").addEventListener("click", ()=>{
+    printCenterPrefill.tagPkgId = lot.id;
+    switchView("view-print-center"); renderPrintCenter();
+  });
+  document.getElementById("quickStampBtn").addEventListener("click", ()=>{
+    printCenterPrefill.stampPkgId = lot.id;
+    switchView("view-print-center"); renderPrintCenter();
+  });
+  document.getElementById("quickEmailBtn").addEventListener("click", ()=>{
+    showReleaseEmailModal([lot]);
+  });
+  async function runQuickLabelExport(markType, btnId, itemsGetter, noItemsMsg){
+    const items = itemsGetter();
+    if (!items.length){ alert(noItemsMsg); return; }
+    const btn = document.getElementById(btnId);
+    const orig = btn.textContent; btn.disabled = true;
+    try{
+      const zipBlob = await buildInstanceLabelZip([lot], markType, "4x2",
+        (done,total)=>{ btn.textContent = `${done}/${total}…`; });
+      if (zipBlob){
+        downloadBlob(zipBlob, `${slugify(lot.job)}-${slugify(lot.lotNumber)}-${markType}-labels.zip`);
+        logAudit(lot, "", "", "", `${markType==="assembly"?"Assembly":"Part"} labels generated (one file per instance) and downloaded.`);
+        await persistLot(lot);
+      }
+    }catch(e){ console.error(e); alert("Couldn't generate labels — try again."); }
+    btn.textContent = orig; btn.disabled = false;
+  }
+  document.getElementById("quickAsmLabelsBtn").addEventListener("click", ()=>{
+    runQuickLabelExport("assembly", "quickAsmLabelsBtn", ()=>lot.assemblies, "This package has no assemblies yet — add them on the Assemblies tab first.");
+  });
+  document.getElementById("quickPartLabelsBtn").addEventListener("click", ()=>{
+    runQuickLabelExport("part", "quickPartLabelsBtn", ()=>lot.parts, "This package has no parts yet — add them on the Parts tab first.");
+  });
+
+  // QR code
+  const qrHolder = document.getElementById("qrHolder");
+  const qrPayload = qrPayloadForLot(lot);
+  if (window.QRCode){
+    new QRCode(qrHolder, {text: qrPayload, width:84, height:84, colorDark:"#111", colorLight:"#fff"});
+  } else {
+    qrHolder.innerHTML = `<div style="width:84px;height:84px;background:#eee;display:flex;align-items:center;justify-content:center;color:#111;font-size:9px;text-align:center;">QR<br>${esc(lot.lotNumber)}</div>`;
+  }
+
+  // stage click
+  if (editStage){
+    view.querySelectorAll(".step").forEach(stp=>{
+      stp.addEventListener("click", async ()=>{
+        const newStage = parseInt(stp.dataset.stage,10);
+        if (newStage === lot.stage) return;
+        const old = STAGES[lot.stage];
+        lot.stage = newStage;
+        logAudit(lot, "Production Stage", old, STAGES[newStage]);
+        await persistLot(lot);
+        renderLotDashboard(id);
+      });
+    });
+  }
+
+  view.querySelectorAll(".tab").forEach(t=>{
+    t.addEventListener("click", ()=>{ activeLotTab = t.dataset.tab; renderLotDashboard(id); });
+  });
+
+  renderTabPane(lot);
+}
+
+function statusField(lot, key, label, group){
+  const editable = canEdit(group);
+  return `
+    <div class="field">
+      <label>${label}</label>
+      <select data-statuskey="${key}" ${editable?"":"disabled"}>
+        ${SUB_STATUS_OPTS.map(o=>`<option ${lot[key]===o?"selected":""}>${o}</option>`).join("")}
+      </select>
+    </div>`;
+}
+
+function renderTabPane(lot){
+  const pane = document.getElementById("tabpanes");
+  if (activeLotTab==="overview"){
+    pane.innerHTML = `<div class="tabpane active">
+      <div class="section-h">Status Snapshot</div>
+      <div class="field-grid">
+        ${statusField(lot,"materialStatus","Material Status","material")}
+        ${statusField(lot,"fabricationStatus","Fabrication Status","fabrication")}
+        ${statusField(lot,"paintStatus","Paint / Powder / Galv","paint")}
+        ${statusField(lot,"shippingStatus","Shipping Status","shipping")}
+        ${statusField(lot,"fieldDeliveryStatus","Field Delivery Status","fielddelivery")}
+        ${statusField(lot,"installStatus","Installation Status","install")}
+      </div>
+      <div class="section-h">Bottleneck / Hold Point</div>
+      <div class="field-grid" style="grid-template-columns:1fr;">
+        <div class="field">
+          <label>Current Hold (blank = none)</label>
+          <input type="text" id="bottleneckInput" value="${esc(lot.bottleneck)}" placeholder="e.g. Waiting on EOR response, RFI-22" ${canEdit("bottleneck")?"":"disabled"}>
+        </div>
+      </div>
+      <div class="section-h">Ship Date &amp; On-Site Target</div>
+      <div class="field-grid" style="grid-template-columns:220px 220px;">
+        <div class="field">
+          <label>Target Ship Date</label>
+          <input type="date" id="shipDateInput" value="${esc(lot.shipDate)}" ${canEdit("shipping")?"":"disabled"} style="background:var(--bg-0); border:1px solid var(--border); color:var(--text-hi); padding:6px 8px; font-family:var(--body); font-size:12.5px; width:100%;">
+        </div>
+        <div class="field">
+          <label>On-Site Date (Field)</label>
+          <input type="date" id="onSiteDateInput" value="${esc(lot.onSiteDate)}" ${canEdit("fielddelivery")?"":"disabled"} style="background:var(--bg-0); border:1px solid var(--border); color:var(--text-hi); padding:6px 8px; font-family:var(--body); font-size:12.5px; width:100%;">
+        </div>
+      </div>
+      <div class="section-h">Fabrication Goal</div>
+      <div class="field-grid" style="grid-template-columns:220px 220px;">
+        <div class="field">
+          <label>Goal Hours — Fabrication</label>
+          <input type="number" min="0" step="0.5" id="goalHoursInput" value="${lot.goalHoursFab ?? ""}" placeholder="e.g. 40" ${canEdit("fabrication")?"":"disabled"} style="background:var(--bg-0); border:1px solid var(--border); color:var(--text-hi); padding:6px 8px; font-family:var(--body); font-size:12.5px; width:100%;">
+        </div>
+        <div class="field">
+          <label>Total Completion Date</label>
+          <input type="date" id="completionDateInput" value="${esc(lot.completionDate)}" ${canEdit("fabrication")?"":"disabled"} style="background:var(--bg-0); border:1px solid var(--border); color:var(--text-hi); padding:6px 8px; font-family:var(--body); font-size:12.5px; width:100%;">
+        </div>
+      </div>
+      ${!canEdit("core") && !canEdit("material") ? `<div class="lock-note">🔒 Your role (${currentRole}) has view-only or limited edit access on this package.</div>` : ""}
+    </div>`;
+
+    pane.querySelectorAll("select[data-statuskey]").forEach(sel=>{
+      sel.addEventListener("change", async ()=>{
+        const key = sel.dataset.statuskey;
+        const old = lot[key];
+        lot[key] = sel.value;
+        logAudit(lot, key, old, sel.value);
+        await persistLot(lot);
+        renderLotDashboard(lot.id);
+      });
+    });
+    const bInput = document.getElementById("bottleneckInput");
+    bInput.addEventListener("change", async ()=>{
+      const old = lot.bottleneck || "(none)";
+      lot.bottleneck = bInput.value.trim();
+      logAudit(lot, "Bottleneck/Hold", old, lot.bottleneck || "(none)");
+      await persistLot(lot);
+      renderLotDashboard(lot.id);
+    });
+    const sInput = document.getElementById("shipDateInput");
+    sInput.addEventListener("change", async ()=>{
+      const old = lot.shipDate || "(none)";
+      lot.shipDate = sInput.value;
+      logAudit(lot, "Ship Date", old, lot.shipDate);
+      await persistLot(lot);
+      renderLotDashboard(lot.id);
+    });
+    const onSiteInput = document.getElementById("onSiteDateInput");
+    onSiteInput.addEventListener("change", async ()=>{
+      const old = lot.onSiteDate || "(none)";
+      lot.onSiteDate = onSiteInput.value;
+      logAudit(lot, "On-Site Date", old, lot.onSiteDate || "(none)");
+      await persistLot(lot);
+      renderLotDashboard(lot.id);
+    });
+    const goalHoursInput = document.getElementById("goalHoursInput");
+    goalHoursInput.addEventListener("change", async ()=>{
+      const old = lot.goalHoursFab ?? "(none)";
+      lot.goalHoursFab = goalHoursInput.value ? parseFloat(goalHoursInput.value) : null;
+      logAudit(lot, "Goal Hours (Fabrication)", old, lot.goalHoursFab ?? "(none)");
+      await persistLot(lot);
+      renderLotDashboard(lot.id);
+    });
+    const completionDateInput = document.getElementById("completionDateInput");
+    completionDateInput.addEventListener("change", async ()=>{
+      const old = lot.completionDate || "(none)";
+      lot.completionDate = completionDateInput.value;
+      logAudit(lot, "Total Completion Date", old, lot.completionDate || "(none)");
+      await persistLot(lot);
+      renderLotDashboard(lot.id);
+    });
+  }
+
+  else if (activeLotTab==="files"){
+    const catIcon = FILE_CATEGORIES;
+    pane.innerHTML = `<div class="tabpane active">
+      <div class="section-h">Upload File</div>
+      ${canEdit("files") ? `
+      <div class="upload-drop" id="fileDrop">Click to add files — E-Sheets, Assembly Sheets, Part Drawings, etc. Zip files welcome. (Demo limit: ~3.5 MB per file.)</div>
+      <input type="file" id="fileInput" style="display:none;" multiple>
+      <div class="field" style="max-width:260px; margin-bottom:16px;">
+        <label>File Category</label>
+        <select id="fileCat">${Object.keys(catIcon).map(c=>`<option>${c}</option>`).join("")}</select>
+      </div>` : `<div class="lock-note">🔒 Your role cannot upload files to this package.</div>`}
+      <div class="section-h" style="margin-top:18px;">Files On This Lot (${lot.files.length})</div>
+      <ul class="file-list">
+        ${lot.files.map(f=>`<li class="file-row"><div class="file-name"><span class="file-ic">${catIcon[f.category]||"DOC"}</span>${esc(f.name)} <span style="color:var(--text-low); font-size:11px;">— ${esc(f.category)}</span></div><div class="file-meta">${f.fid?`<span class="st-file-dl" data-fid="${f.fid}" data-name="${esc(f.name)}" style="cursor:pointer; color:var(--safety); font-weight:600;">⬇ Download${f.size?` (${(f.size/1048576).toFixed(2)} MB)`:""}</span> · `:""}${esc(f.uploadedBy)} · ${fmtDate(f.date)}${(f.fid&&canEdit("files"))?` · <span class="st-file-del" data-fid="${f.fid}" title="Remove file" style="cursor:pointer; color:var(--bad);">✕</span>`:""}</div></li>`).join("") || `<div class="empty">No files uploaded yet.</div>`}
+      </ul>
+    </div>`;
+    const drop = document.getElementById("fileDrop");
+    if (drop){
+      drop.addEventListener("click", ()=>document.getElementById("fileInput").click());
+      document.getElementById("fileInput").addEventListener("change", async (e)=>{
+        const cat = document.getElementById("fileCat").value;
+        const files = Array.from(e.target.files);
+        if (!files.length) return;
+        showToast(`Uploading ${files.length} file(s)…`);
+        let done=0, failed=0;
+        for (const f of files){
+          try{
+            const up = await demoStoreFile(f);
+            lot.files.unshift({id:"f"+Date.now()+Math.random().toString(36).slice(2,5), name:f.name, category:cat, fid:up.fid, size:up.size, uploadedBy: roleToUser(currentRole), date: new Date().toISOString().slice(0,10)});
+            done++;
+          }catch(err){ failed++; showToast(err.message||"Upload failed.", "error"); }
+        }
+        if (done) logAudit(lot, "Files", "", "", `${done} file(s) uploaded.`);
+        await persistLot(lot);
+        renderLotDashboard(lot.id);
+        if (done) showToast(`Uploaded ${done} file(s).`);
+      });
+    }
+  }
+
+  else if (activeLotTab==="assemblies"){
+    pane.innerHTML = `<div class="tabpane active">
+      <p class="pkg-hint" style="margin-bottom:14px;">Main assemblies from the Shop Drawings set — this is the list production tracking runs against. Set each assembly's status with the dropdown as it moves through the shop.</p>
+      <div class="section-h">Assemblies (${lot.assemblies.filter(a=>(a.status||(a.done?"Complete":"Not Started"))==="Complete").length}/${lot.assemblies.length} complete)</div>
+      ${lot.assemblies.length ? `<div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;"><div style="flex:1; max-width:320px; height:8px; background:var(--bg-2); border:1px solid var(--border);"><div style="height:100%; background:var(--good); width:${Math.round(lot.assemblies.filter(a=>(a.status||(a.done?"Complete":"Not Started"))==="Complete").length/lot.assemblies.length*100)}%;"></div></div><span class="mono" style="font-size:11px; color:var(--text-low);">${Math.round(lot.assemblies.filter(a=>(a.status||(a.done?"Complete":"Not Started"))==="Complete").length/lot.assemblies.length*100)}% complete</span></div>` : ""}
+      <div class="tbl-wrap" style="margin-bottom:16px;">
+        <table class="pm-table">${tableHead(["Status","Mark","Qty","Description","Updated"])}
+        <tbody>${lot.assemblies.map(p=>{const st=p.status||(p.done?"Complete":"Not Started");return `<tr><td>${canEdit("pieces")?`<select class="asm-status" data-mark="${esc(p.mark)}" style="background:var(--bg-0); border:1px solid var(--border); color:var(--text-hi); padding:4px 6px; font-family:var(--body); font-size:12px;">${SUB_STATUS_OPTS.map(o=>`<option${o===st?" selected":""}>${o}</option>`).join("")}</select>`:`<span class="mono" style="font-size:11px;">${st}</span>`}</td><td class="mono">${esc(p.mark)}</td><td class="mono">${p.qty}</td><td>${esc(p.desc)}</td><td class="mono" style="font-size:11px; color:var(--text-low);">${p.doneBy?`${esc(p.doneBy)}${p.doneAt?" · "+fmtDate(p.doneAt):""}`:"—"}</td></tr>`;}).join("") || `<tr><td colspan="5"><div class="empty">No assemblies added.</div></td></tr>`}</tbody></table>
+      </div>
+      ${canEdit("pieces") ? `
+      <div class="section-h">Add Assembly</div>
+      <div class="field-grid" style="grid-template-columns:120px 100px 1fr;">
+        <div class="field"><label>Mark</label><input type="text" id="pmMark"></div>
+        <div class="field"><label>Qty</label><input type="text" id="pmQty"></div>
+        <div class="field"><label>Description</label><input type="text" id="pmDesc"></div>
+      </div>
+      <button class="btn-sm primary" id="addPmBtn">Add Assembly</button>` : ""}
+    </div>`;
+    const addBtn = document.getElementById("addPmBtn");
+    if (addBtn){
+      addBtn.addEventListener("click", async ()=>{
+        const mark = document.getElementById("pmMark").value.trim();
+        const qty = parseInt(document.getElementById("pmQty").value,10) || 0;
+        const desc = document.getElementById("pmDesc").value.trim();
+        if (!mark) return;
+        lot.assemblies.push({mark,qty,desc});
+        logAudit(lot,"Assemblies","","",`Added assembly ${mark} (qty ${qty}).`);
+        await persistLot(lot);
+        renderLotDashboard(lot.id);
+      });
+    }
+  }
+
+  else if (activeLotTab==="parts"){
+    pane.innerHTML = `<div class="tabpane active">
+      <p class="pkg-hint" style="margin-bottom:14px;">Sub-components from the Part Drawings set — included for reference and traceability, but not tracked through the production pipeline individually.</p>
+      <div class="section-h">Parts (${lot.parts.length})</div>
+      <div class="tbl-wrap" style="margin-bottom:16px;">
+        <table class="pm-table">${tableHead(["Mark","Qty","Description"])}
+        <tbody>${lot.parts.map(p=>`<tr><td class="mono">${esc(p.mark)}</td><td class="mono">${p.qty}</td><td>${esc(p.desc)}</td></tr>`).join("") || `<tr><td colspan="3"><div class="empty">No parts on file.</div></td></tr>`}</tbody></table>
+      </div>
+      ${canEdit("parts") ? `
+      <div class="section-h">Add Part</div>
+      <div class="field-grid" style="grid-template-columns:120px 100px 1fr;">
+        <div class="field"><label>Mark</label><input type="text" id="ptMark"></div>
+        <div class="field"><label>Qty</label><input type="text" id="ptQty"></div>
+        <div class="field"><label>Description</label><input type="text" id="ptDesc"></div>
+      </div>
+      <button class="btn-sm primary" id="addPtBtn">Add Part</button>` : ""}
+    </div>`;
+    const addPtBtn = document.getElementById("addPtBtn");
+    if (addPtBtn){
+      addPtBtn.addEventListener("click", async ()=>{
+        const mark = document.getElementById("ptMark").value.trim();
+        const qty = parseInt(document.getElementById("ptQty").value,10) || 0;
+        const desc = document.getElementById("ptDesc").value.trim();
+        if (!mark) return;
+        lot.parts.push({mark,qty,desc});
+        logAudit(lot,"Parts","","",`Added part ${mark} (qty ${qty}).`);
+        await persistLot(lot);
+        renderLotDashboard(lot.id);
+      });
+    }
+  }
+
+  else if (activeLotTab==="photos"){
+    const assemblyOpts = lot.assemblies.map(a=>`<option value="${esc(a.mark)}">${esc(a.mark)}</option>`).join("");
+    const qcPhotos = lot.photos.filter(p=>p.qc);
+    const generalPhotos = lot.photos.filter(p=>!p.qc);
+    pane.innerHTML = `<div class="tabpane active">
+      ${canEdit("photos") ? `
+      <div class="upload-drop" id="photoDrop">📷 Click to add a photo from this device</div>
+      <input type="file" id="photoInput" accept="image/*" style="display:none;" multiple>
+      <div class="field-grid" style="grid-template-columns:1fr 1fr; margin-top:12px; margin-bottom:4px;">
+        <div class="field"><label>Assembly (optional)</label>
+          <select id="photoAssembly"><option value="">— General / not assembly-specific —</option>${assemblyOpts}</select>
+        </div>
+        <div class="field" style="display:flex; flex-direction:row; align-items:center; gap:8px;">
+          <label style="margin:0;">QC Completion Photo</label>
+          <input type="checkbox" id="photoQcFlag" style="width:16px; height:16px; accent-color:var(--safety);">
+        </div>
+      </div>
+      ` : `<div class="lock-note">🔒 Your role cannot upload photos to this package.</div>`}
+
+      <div class="section-h" style="margin-top:18px;">QC — Completed Assembly Photos (${qcPhotos.length})</div>
+      <div class="photo-grid" style="margin-bottom:20px;">
+        ${qcPhotos.map(p=>`<div class="photo-thumb"><img src="${p.data}"><div class="pcap">${p.assemblyMark?esc(p.assemblyMark)+" · ":""}${esc(p.uploadedBy)} · ${fmtDate(p.date)}</div></div>`).join("") || `<div class="empty">No QC completion photos yet.</div>`}
+      </div>
+
+      <div class="section-h">General Photos (${generalPhotos.length})</div>
+      <div class="photo-grid">
+        ${generalPhotos.map(p=>`<div class="photo-thumb"><img src="${p.data}"><div class="pcap">${esc(p.uploadedBy)} · ${fmtDate(p.date)}</div></div>`).join("") || `<div class="empty">No general photos yet.</div>`}
+      </div>
+    </div>`;
+    const pdrop = document.getElementById("photoDrop");
+    if (pdrop){
+      pdrop.addEventListener("click", ()=>document.getElementById("photoInput").click());
+      document.getElementById("photoInput").addEventListener("change", (e)=>{
+        const assemblyMark = document.getElementById("photoAssembly").value;
+        const isQc = document.getElementById("photoQcFlag").checked;
+        [...e.target.files].forEach(file=>{
+          const reader = new FileReader();
+          reader.onload = async (ev)=>{
+            const img = new Image();
+            img.onload = async ()=>{
+              const canvas = document.createElement("canvas");
+              const maxDim = 500;
+              const scale = Math.min(1, maxDim/Math.max(img.width,img.height));
+              canvas.width = img.width*scale; canvas.height = img.height*scale;
+              canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+              const dataUrl = canvas.toDataURL("image/jpeg",0.7);
+              const photoRec = {id:"p"+Date.now(), name:file.name, data:dataUrl, uploadedBy: roleToUser(currentRole), date: new Date().toISOString().slice(0,10), assemblyMark, qc:isQc};
+              lot.photos.unshift(photoRec);
+              logAudit(lot,"Photos","","", isQc ? `QC completion photo added${assemblyMark?" for "+assemblyMark:""}.` : "1 photo added.");
+              const ok = await persistLot(lot);
+              if (!ok){
+                // Save failed (usually the 5MB per-package cap). Undo the optimistic
+                // insert and its audit line so the thumbnail doesn't imply it saved.
+                lot.photos = lot.photos.filter(p => p !== photoRec);
+                if (lot.notes[0] && lot.notes[0].field === "Photos") lot.notes.shift();
+              }
+              renderLotDashboard(lot.id);
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+    }
+  }
+
+  else if (activeLotTab==="notes"){
+    pane.innerHTML = `<div class="tabpane active">
+      ${canEdit("notes") ? `
+      <div class="section-h">Add Note</div>
+      <textarea class="note-input" id="noteInput" placeholder="Field note, QC note, RFI, or hold update..."></textarea>
+      <button class="btn-sm primary" id="addNoteBtn">Add Note</button>
+      <div class="section-h" style="margin-top:22px;">Notes &amp; Audit Trail</div>` : `<div class="lock-note">🔒 Your role cannot add notes. Viewing audit trail below.</div><div class="section-h" style="margin-top:16px;">Notes &amp; Audit Trail</div>`}
+      <div id="notesFeed">
+        ${lot.notes.map(n=>`<div class="note-item ${n.type==='audit'?'audit':''}">
+          <div class="note-meta"><span>${esc(n.user)} · ${n.role}</span><span>${fmtDate(n.ts)} · ${timeAgo(n.ts)}</span></div>
+          <div class="note-body">${n.type==='audit' ? auditLine(n) : esc(n.text)}</div>
+        </div>`).join("") || `<div class="empty">No notes yet.</div>`}
+      </div>
+    </div>`;
+    const addNoteBtn = document.getElementById("addNoteBtn");
+    if (addNoteBtn){
+      addNoteBtn.addEventListener("click", async ()=>{
+        const txt = document.getElementById("noteInput").value.trim();
+        if (!txt) return;
+        lot.notes.unshift({id:"n"+Date.now(), ts:Date.now(), user:roleToUser(currentRole), role:currentRole, type:"note", text:txt});
+        lot.updatedAt = Date.now();
+        await persistLot(lot);
+        renderLotDashboard(lot.id);
+      });
+    }
+  }
+}
+
+/* ===================== RELEASE EMAIL ===================== */
+/* mailto: links can't carry attachments or embedded images (browser security
+   restriction) — so the draft includes the QR as a link inline, and a
+   one-click "Download QR" button lets the person attach the actual image
+   before sending. */
+
+function buildReleaseEmailSubject(lot){
+  return `${lot.job} - ${lot.lotNumber} IFF`;
+}
+function buildReleaseEmailBody(lot, qrLinkText){
+  const lines = [
+    "Shop,",
+    "",
+    "The following work package has been released for fabrication:",
+    "",
+    `Job #: ${lot.job}`,
+    `Package: ${lot.lotNumber}`,
+    `Shop Hours (Goal): ${lot.goalHoursFab != null ? lot.goalHoursFab + " hrs" : "—"}`,
+    `On-Site Date (Field): ${lot.onSiteDate ? fmtDate(lot.onSiteDate) : "—"}`,
+    "",
+    "Scan the QR code on the drawings and piece tags to open the live production dashboard for this package, or use the link below:",
+    qrLinkText,
+    "",
+    "Notes:",
+    lot.submittalNotes ? lot.submittalNotes : "(none)"
+  ];
+  return lines.join("\n");
+}
+function buildMailtoHref(subject, body){
+  return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+async function showReleaseEmailModal(lotList){
+  const list = document.getElementById("emailDraftList");
+  list.innerHTML = `<div class="empty">Generating draft(s)…</div>`;
+  document.getElementById("emailDraftModal").classList.add("active");
+
+  const cards = [];
+  for (const lot of lotList){
+    const qrLink = qrPayloadForLot(lot);
+    const qrDataUrl = await makeQRDataURL(qrLink, 200);
+    cards.push({
+      lot, qrDataUrl,
+      subject: buildReleaseEmailSubject(lot),
+      body: buildReleaseEmailBody(lot, qrLink)
+    });
+  }
+
+  list.innerHTML = cards.map((c,i)=>`
+    <div class="email-draft-card">
+      <div class="section-h" style="margin-top:0;">${esc(c.lot.job)} / ${esc(c.lot.lotNumber)}</div>
+      <div class="form-row"><label>Subject</label><input type="text" class="email-subject-input" data-idx="${i}" value="${esc(c.subject)}"></div>
+      <div class="form-row"><label>Body</label><textarea class="note-input email-body-input" data-idx="${i}" style="min-height:180px;">${esc(c.body)}</textarea></div>
+      <div class="email-qr-row">
+        <img src="${c.qrDataUrl}" width="70" height="70" style="border:1px solid var(--border);">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn-sm primary email-open-btn" data-idx="${i}">✉ Open in Mail App</button>
+          <button class="btn-sm email-copy-btn" data-idx="${i}">Copy Text</button>
+          <button class="btn-sm email-qr-btn" data-idx="${i}">Download QR (PNG)</button>
+        </div>
+      </div>
+    </div>`).join("");
+
+  list.querySelectorAll(".email-open-btn").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      const i = btn.dataset.idx;
+      const subject = list.querySelector(`.email-subject-input[data-idx="${i}"]`).value;
+      const body = list.querySelector(`.email-body-input[data-idx="${i}"]`).value;
+      const a = document.createElement("a");
+      a.href = buildMailtoHref(subject, body);
+      a.click();
+    });
+  });
+  list.querySelectorAll(".email-copy-btn").forEach(btn=>{
+    btn.addEventListener("click", async ()=>{
+      const i = btn.dataset.idx;
+      const subject = list.querySelector(`.email-subject-input[data-idx="${i}"]`).value;
+      const body = list.querySelector(`.email-body-input[data-idx="${i}"]`).value;
+      try{
+        await navigator.clipboard.writeText(`Subject: ${subject}\n\n${body}`);
+        const orig = btn.textContent; btn.textContent = "Copied ✓";
+        setTimeout(()=>{ btn.textContent = orig; }, 1500);
+      }catch(e){ alert("Couldn't copy automatically — select and copy the text manually."); }
+    });
+  });
+  list.querySelectorAll(".email-qr-btn").forEach((btn,i)=>{
+    btn.addEventListener("click", ()=>{
+      const c = cards[i];
+      downloadBlob(new Blob([dataURLToUint8Array(c.qrDataUrl)], {type:"image/png"}), `${slugify(c.lot.lotNumber)}-qr.png`);
+    });
+  });
+
+  cards.forEach(c=>{
+    logAudit(c.lot, "", "", "", "Release-to-shop email drafted.");
+    persistLot(c.lot);
+  });
+}
+
+/* ===================== PRINT CENTER ===================== */
+/* Two physical-world outputs from the same QR code:
+   1) A yard tag sized for a label/tag printer, applied to the physical assembly.
+   2) The same QR stamped directly onto the drawing PDF sheets themselves. */
+
+const printCenterPrefill = {tagPkgId:null, stampPkgId:null};
+let stampSelectedFiles = []; // [{file: File}]
+
+const TAG_SIZES = {
+  "4x6": {w:4, h:6, label:'4" x 6" — Shipping Label'},
+  "4x2": {w:4, h:2, label:'4" x 2" — Asset Tag'},
+  "2x1": {w:2, h:1, label:'2" x 1" — Small Barcode Tag'}
+};
+
+// Builds one multi-page PDF of assembly labels — one page per assembly, across
+// however many packages are passed in. Each package's QR is generated once and
+// reused for all its assembly pages (the QR is the same for every piece in a
+// package by design — only the printed Assembly # changes page to page).
+// Uses the same tag size, plain-black-text layout, and 1-bit monochrome QR as
+// the manual Yard Tag tool in Print Center, so a printed sheet from either
+// place looks identical.
+// Shrinks font size (down to a floor) until the text fits within maxWidth —
+// pdf-lib draws single lines with no automatic wrapping, unlike the CSS-based
+// tag preview/print, so long package names need this to avoid running off
+// the small physical tag.
+function fitFontSize(font, text, maxWidth, startSize, minSize){
+  let size = startSize;
+  while (size > minSize && font.widthOfTextAtSize(text, size) > maxWidth) size -= 0.5;
+  return size;
+}
+
+// Builds one standalone single-page PDF per PHYSICAL PIECE (not per unique
+// mark) — a mark with qty 95 produces 95 separate label files, each reading
+// "Instance X of 95", so every individual piece gets its own printable tag.
+// Returns a zip Blob. markType is "assembly" or "part" — each gets its own
+// zip since the person wants them kept separate.
+async function buildInstanceLabelZip(lots, markType, sizeKey, onProgress){
+  const size = TAG_SIZES[sizeKey || "4x2"];
+  const ptW = size.w * 72, ptH = size.h * 72;
+  const labelWord = markType === "assembly" ? "ASSEMBLY" : "PART";
+  const zip = new JSZip();
+  let done = 0;
+
+  const relevantLots = lots.filter(l => (markType === "assembly" ? l.assemblies : l.parts||[]).length);
+  const totalInstances = relevantLots.reduce((n,l)=>{
+    const items = markType === "assembly" ? l.assemblies : l.parts;
+    return n + items.reduce((m,it)=> m + Math.max(1, it.qty||1), 0);
+  }, 0);
+
+  for (const lot of relevantLots){
+    const items = markType === "assembly" ? lot.assemblies : lot.parts;
+    const qrUrl = await makeQRDataURL(qrPayloadForLot(lot), 300); // 1-bit monochrome, generated once per package
+    const qrBytes = dataURLToUint8Array(qrUrl);
+
+    for (const item of items){
+      const totalQty = Math.max(1, item.qty || 1);
+      for (let instance=1; instance<=totalQty; instance++){
+        const pdfDoc = await PDFLib.PDFDocument.create();
+        const font = await pdfDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+        const qrImage = await pdfDoc.embedPng(qrBytes);
+        const page = pdfDoc.addPage([ptW, ptH]);
+        const margin = 14;
+        const qrSize = ptH - margin*2;
+        page.drawImage(qrImage, {x:margin, y:margin, width:qrSize, height:qrSize});
+        const textX = margin + qrSize + 14;
+        const maxTextWidth = ptW - textX - margin;
+        const lines = [`JOB: ${lot.job}`, `LOT: ${lot.lotNumber}`, `${labelWord}: ${item.mark}`, `${instance}/${totalQty}`];
+        const fitSize = Math.min(...lines.map(l => fitFontSize(font, l, maxTextWidth, 12, 5)));
+        let textY = ptH - margin - fitSize;
+        for (const line of lines){
+          page.drawText(line, {x:textX, y:textY, size:fitSize, font, color:PDFLib.rgb(0,0,0)});
+          textY -= fitSize + 4;
+        }
+        const bytes = await pdfDoc.save();
+        const filename = `${slugify(item.mark)}-instance-${instance}-of-${totalQty}.pdf`;
+        const filePath = relevantLots.length > 1 ? `${slugify(lot.lotNumber)}/${filename}` : filename;
+        zip.file(filePath, bytes);
+        done++;
+        if (onProgress) onProgress(done, totalInstances);
+      }
+    }
+  }
+  if (done === 0) return null;
+  return await zip.generateAsync({type:"blob"});
+}
+
+// Forces a canvas to pure 2-color (1-bit) output: every pixel becomes solid
+// black or solid white, no anti-aliased gray edges. QR codes render with
+// crisp module edges by construction, but canvas scaling can still introduce
+// gray fringe pixels — those confuse cheap monochrome label/tag printers and
+// can hurt scan reliability, so we hard-threshold before export.
+function monochromeCanvas(canvas){
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height;
+  const imgData = ctx.getImageData(0,0,w,h);
+  const d = imgData.data;
+  for (let i=0;i<d.length;i+=4){
+    const lum = 0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2];
+    const v = lum < 128 ? 0 : 255;
+    d[i] = d[i+1] = d[i+2] = v;
+    d[i+3] = 255;
+  }
+  ctx.putImageData(imgData,0,0);
+}
+function makeQRDataURL(text, sizePx){
+  return new Promise((resolve)=>{
+    const holder = document.createElement("div");
+    holder.style.position = "fixed"; holder.style.left = "-9999px";
+    document.body.appendChild(holder);
+    new QRCode(holder, {text, width:sizePx, height:sizePx, colorDark:"#000000", colorLight:"#ffffff"});
+    setTimeout(()=>{
+      const canvas = holder.querySelector("canvas");
+      if (canvas) monochromeCanvas(canvas);
+      const url = canvas ? canvas.toDataURL("image/png") : "";
+      document.body.removeChild(holder);
+      resolve(url);
+    }, 60);
+  });
+}
+function dataURLToUint8Array(dataUrl){
+  const base64 = dataUrl.split(",")[1];
+  const raw = atob(base64);
+  const arr = new Uint8Array(raw.length);
+  for (let i=0;i<raw.length;i++) arr[i] = raw.charCodeAt(i);
+  return arr;
+}
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 4000);
+}
+
+function populatePkgSelect(sel, prefillId){
+  const lots = allLots();
+  sel.innerHTML = lots.map(l=>`<option value="${l.id}">${esc(l.job)} / ${esc(l.lotNumber)}</option>`).join("") || `<option value="">No packages yet</option>`;
+  if (prefillId && lots.some(l=>l.id===prefillId)) sel.value = prefillId;
+}
+
+function populateAssemblySelect(lot){
+  const sel = document.getElementById("tagAssemblySelect");
+  const opts = (lot ? lot.assemblies : []).map(a=>`<option value="${esc(a.mark)}">${esc(a.mark)}</option>`).join("");
+  sel.innerHTML = `<option value="">— Whole package (no specific assembly) —</option>${opts}`;
+}
+
+async function updateTagPreview(){
+  const lot = lotsCache[document.getElementById("tagPkgSelect").value];
+  populateAssemblySelect(lot);
+  await renderTagPreview();
+}
+
+async function renderTagPreview(){
+  const lot = lotsCache[document.getElementById("tagPkgSelect").value];
+  const assemblyMark = document.getElementById("tagAssemblySelect").value;
+  const wrap = document.getElementById("tagPreview");
+  if (!lot){ wrap.innerHTML = `<div class="empty">No package selected.</div>`; return; }
+  const qrUrl = await makeQRDataURL(qrPayloadForLot(lot), 140);
+  wrap.innerHTML = `
+    <img class="tp-qr" src="${qrUrl}" width="90" height="90">
+    <div class="tp-text" style="color:#000;">
+      <div>JOB: ${esc(lot.job)}</div>
+      <div>LOT: ${esc(lot.lotNumber)}</div>
+      ${assemblyMark ? `<div>ASSEMBLY: ${esc(assemblyMark)}</div>` : ""}
+    </div>`;
+}
+
+function renderStampFileList(){
+  const wrap = document.getElementById("stampFileListWrap");
+  wrap.innerHTML = stampSelectedFiles.map((f,i)=>`
+    <div class="stamp-file-row"><span>${esc(f.name)}</span><span class="rm" data-rm="${i}">✕ remove</span></div>
+  `).join("");
+  wrap.querySelectorAll("[data-rm]").forEach(el=>{
+    el.addEventListener("click", ()=>{ stampSelectedFiles.splice(parseInt(el.dataset.rm,10),1); renderStampFileList(); });
+  });
+}
+
+function renderPrintCenter(){
+  const tagSel = document.getElementById("tagPkgSelect");
+  const stampSel = document.getElementById("stampPkgSelect");
+  populatePkgSelect(tagSel, printCenterPrefill.tagPkgId);
+  populatePkgSelect(stampSel, printCenterPrefill.stampPkgId);
+  printCenterPrefill.tagPkgId = null;
+  printCenterPrefill.stampPkgId = null;
+  updateTagPreview();
+  renderStampFileList();
+}
+
+document.getElementById("tagPkgSelect").addEventListener("change", updateTagPreview);
+document.getElementById("tagAssemblySelect").addEventListener("change", renderTagPreview);
+
+document.getElementById("printTagBtn").addEventListener("click", async ()=>{
+  const lot = lotsCache[document.getElementById("tagPkgSelect").value];
+  if (!lot){ alert("Choose a package first."); return; }
+  const assemblyMark = document.getElementById("tagAssemblySelect").value;
+  const sizeKey = document.getElementById("tagSizeSelect").value;
+  const size = TAG_SIZES[sizeKey];
+  const qrUrl = await makeQRDataURL(qrPayloadForLot(lot), 400); // 1-bit monochrome — see makeQRDataURL
+
+  let styleTag = document.getElementById("dynPageSize");
+  if (!styleTag){ styleTag = document.createElement("style"); styleTag.id = "dynPageSize"; document.head.appendChild(styleTag); }
+  styleTag.textContent = `@page{ size:${size.w}in ${size.h}in; margin:0; }`;
+
+  const compact = size.h <= 1.5;
+  const lines = [`JOB: ${esc(lot.job)}`, `LOT: ${esc(lot.lotNumber)}`];
+  if (assemblyMark) lines.push(`ASSEMBLY: ${esc(assemblyMark)}`);
+  // Plain, uniform black text only — no color variation, no styling flourishes,
+  // so it stays legible and unambiguous on a basic monochrome tag printer.
+  document.getElementById("printTagArea").innerHTML = `
+    <div style="width:${size.w}in; height:${size.h}in; box-sizing:border-box; padding:${compact?'0.08in':'0.18in'}; display:flex; align-items:center; gap:${compact?'0.1in':'0.2in'}; font-family:Arial, Helvetica, sans-serif; color:#000; background:#fff;">
+      <img src="${qrUrl}" style="width:${compact?'0.9in':size.h*0.62+'in'}; height:${compact?'0.9in':size.h*0.62+'in'}; flex-shrink:0; image-rendering:pixelated;">
+      <div style="line-height:1.3; overflow:hidden; color:#000;">
+        ${lines.map(l=>`<div style="font-size:${compact?'8pt':'13pt'}; font-weight:700; color:#000;">${l}</div>`).join("")}
+      </div>
+    </div>`;
+
+  logAudit(lot, "", "", "", `Yard tag printed (${size.label}${assemblyMark?" — Assembly "+assemblyMark:""}) by ${roleToUser(currentRole)}.`);
+  await persistLot(lot);
+  window.print();
+});
+
+const stampDropZone = document.getElementById("stampDropZone");
+stampDropZone.addEventListener("click", ()=>document.getElementById("stampFileInput").click());
+stampDropZone.addEventListener("dragover", (e)=>{ e.preventDefault(); stampDropZone.style.borderColor="var(--safety)"; });
+stampDropZone.addEventListener("dragleave", ()=>{ stampDropZone.style.borderColor=""; });
+stampDropZone.addEventListener("drop", (e)=>{
+  e.preventDefault(); stampDropZone.style.borderColor="";
+  addStampFiles(e.dataTransfer.files);
+});
+document.getElementById("stampFileInput").addEventListener("change", (e)=> addStampFiles(e.target.files));
+function addStampFiles(fileList){
+  [...fileList].filter(f=>/\.pdf$/i.test(f.name)).forEach(f=>stampSelectedFiles.push({file:f, name:f.name}));
+  renderStampFileList();
+}
+
+function cornerPosition(corner, pageW, pageH, boxW, boxH, margin){
+  if (corner === "top-right") return {x: pageW - boxW - margin, y: pageH - boxH - margin};
+  if (corner === "top-left") return {x: margin, y: pageH - boxH - margin};
+  if (corner === "bottom-right") return {x: pageW - boxW - margin, y: margin};
+  return {x: margin, y: margin}; // bottom-left
+}
+
+// Stamps a single PDF's bytes with the QR code + job/package label in the given
+// corner of every page. Shared by the manual Stamp tool and the auto-stamp-on-upload flow.
+async function stampPdfBytes(pdfBytes, qrBytes, labelText, corner){
+  const pdfDoc = await PDFLib.PDFDocument.load(pdfBytes, {ignoreEncryption:true});
+  const qrImage = await pdfDoc.embedPng(qrBytes);
+  const font = await pdfDoc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+  const boxSize = 54; // ~0.75in at 72dpi points
+  const margin = 18;
+  for (const page of pdfDoc.getPages()){
+    const {width, height} = page.getSize();
+    const pos = cornerPosition(corner, width, height, boxSize, boxSize + 22, margin);
+    page.drawImage(qrImage, {x:pos.x, y:pos.y + 22, width:boxSize, height:boxSize});
+    page.drawText(labelText, {x:pos.x, y:pos.y + 8, size:7, font, color: PDFLib.rgb(0,0,0), maxWidth: boxSize + 20});
+  }
+  return await pdfDoc.save();
+}
+
+document.getElementById("stampBtn").addEventListener("click", async ()=>{
+  const lot = lotsCache[document.getElementById("stampPkgSelect").value];
+  if (!lot){ alert("Choose a package first."); return; }
+  if (!stampSelectedFiles.length){ alert("Add at least one drawing PDF to stamp."); return; }
+  const corner = document.getElementById("stampCornerSelect").value;
+  const statusEl = document.getElementById("stampStatus");
+  statusEl.style.display = ""; statusEl.textContent = "Generating QR code…";
+
+  try{
+    const qrUrl = await makeQRDataURL(qrPayloadForLot(lot), 300);
+    const qrBytes = dataURLToUint8Array(qrUrl);
+    const stampedFiles = [];
+
+    for (let i=0;i<stampSelectedFiles.length;i++){
+      const {file} = stampSelectedFiles[i];
+      statusEl.textContent = `Stamping ${i+1} of ${stampSelectedFiles.length}: ${file.name}…`;
+      const bytes = await file.arrayBuffer();
+      const outBytes = await stampPdfBytes(bytes, qrBytes, `${lot.job} / ${lot.lotNumber}`, corner);
+      stampedFiles.push({name:`stamped-${file.name}`, bytes:outBytes});
+    }
+
+    statusEl.textContent = "Packaging download…";
+    if (stampedFiles.length === 1){
+      downloadBlob(new Blob([stampedFiles[0].bytes], {type:"application/pdf"}), stampedFiles[0].name);
+    } else {
+      const zip = new JSZip();
+      stampedFiles.forEach(f=> zip.file(f.name, f.bytes));
+      const zipBlob = await zip.generateAsync({type:"blob"});
+      downloadBlob(zipBlob, `${slugify(lot.lotNumber)}-stamped-drawings.zip`);
+    }
+
+    logAudit(lot, "", "", "", `${stampSelectedFiles.length} drawing(s) stamped with QR code by ${roleToUser(currentRole)}.`);
+    await persistLot(lot);
+    statusEl.textContent = `Done — ${stampSelectedFiles.length} drawing(s) stamped and downloaded.`;
+    stampSelectedFiles = [];
+    renderStampFileList();
+  }catch(e){
+    console.error(e);
+    statusEl.textContent = "Couldn't stamp those files — make sure they're valid, non-corrupted PDFs.";
+  }
+});
+
+/* ===================== CALENDAR & CAPACITY VIEW ===================== */
+
+let calDisplayMonth = new Date(); calDisplayMonth.setDate(1);
+let calEventsMap = {};
+
+function buildCalendarEvents(){
+  const map = {};
+  function pushEvent(dateStr, type, label, lotId){
+    if (!dateStr) return;
+    let d;
+    try { d = toDateOnly(dateStr).toISOString().slice(0,10); } catch(e){ return; }
+    (map[d] = map[d]||[]).push({type,label,lotId});
+  }
+  allLots().forEach(l=>{
+    if (l.shipDate) pushEvent(l.shipDate, "ship", `Ship — ${l.job}/${l.lotNumber}`, l.id);
+    if (l.onSiteDate) pushEvent(l.onSiteDate, "field", `On-Site — ${l.job}/${l.lotNumber}`, l.id);
+    if (l.completionDate) pushEvent(l.completionDate, "shop", `Total Completion — ${l.job}/${l.lotNumber}`, l.id);
+  });
+  const {scheduleRows} = computeShopSchedule(allLots(), shopWeeklyCapacity, new Date());
+  scheduleRows.forEach(r=> pushEvent(r.suggestedStart, "start", `Suggested Fab Start — ${r.job}/${r.lotNumber}`, r.lotId));
+  return map;
+}
+
+function renderCapacityStatRow(scheduleRows, weeklyBreakdown, thisWeek){
+  const atRisk = scheduleRows.filter(r=>r.status==="At Risk").length;
+  const overdue = scheduleRows.filter(r=>r.status==="Overdue").length;
+  const thisWeekJobs = weeklyBreakdown[thisWeek] || [];
+  const committed = thisWeekJobs.reduce((s,j)=>s+j.hours,0);
+  const available = Math.max(0, shopWeeklyCapacity - committed);
+  document.getElementById("capacityStatRow").innerHTML = `
+    <div class="stat-card"><div class="stat-num">${scheduleRows.length}</div><div class="stat-lbl">Packages Scheduled</div></div>
+    <div class="stat-card"><div class="stat-num">${committed.toFixed(0)}</div><div class="stat-lbl">Hrs Committed This Week</div></div>
+    <div class="stat-card good"><div class="stat-num">${available.toFixed(0)}</div><div class="stat-lbl">Hrs Available This Week</div></div>
+    <div class="stat-card warn"><div class="stat-num">${atRisk}</div><div class="stat-lbl">At Risk</div></div>
+    <div class="stat-card bad"><div class="stat-num">${overdue}</div><div class="stat-lbl">Overdue</div></div>
+  `;
+}
+
+function renderScheduleTable(scheduleRows){
+  const tbl = document.getElementById("tblSchedule");
+  tbl.innerHTML = tableHead(["Job #","Package","Goal Hrs","On-Site Date (Shop Target)","Suggested Start (Week Of)","Status"]);
+  const tbody = document.createElement("tbody");
+  tbody.innerHTML = scheduleRows.map(r=>{
+    const badge = r.status==="On Track" ? "b-complete" : r.status==="At Risk" ? "b-attention" : "b-hold";
+    return `<tr data-id="${r.lotId}">
+      <td class="job-tag">${esc(r.job)}</td>
+      <td class="mono">${esc(r.lotNumber)}</td>
+      <td class="mono">${r.goalHours}</td>
+      <td class="mono">${fmtDate(r.deadlineDate)}</td>
+      <td class="mono">${fmtWeekLabel(r.suggestedStart)}</td>
+      <td><span class="badge ${badge}">${r.status}${r.shortfallHours>0?` (short ${r.shortfallHours.toFixed(0)}h)`:""}</span></td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="6"><div class="empty">No packages have both Goal Hours and an On-Site Date set yet — add them when creating or editing a package.</div></td></tr>`;
+  tbl.appendChild(tbody);
+  attachRowNav(tbody);
+}
+
+function renderWeeklyCapacityTable(weeklyBreakdown, thisWeekKey){
+  const tbl = document.getElementById("tblWeeklyCapacity");
+  tbl.innerHTML = tableHead(["Week Of","Committed Hrs","Available Hrs","Utilization","Packages Scheduled"]);
+  const tbody = document.createElement("tbody");
+  let cursor = new Date(thisWeekKey+"T00:00:00");
+  const rows = [];
+  for (let i=0;i<12;i++){
+    const wk = weekKeyOf(cursor);
+    const jobs = weeklyBreakdown[wk] || [];
+    const committed = jobs.reduce((s,j)=>s+j.hours,0);
+    const available = Math.max(0, shopWeeklyCapacity - committed);
+    const pct = shopWeeklyCapacity>0 ? Math.min(100, Math.round((committed/shopWeeklyCapacity)*100)) : 0;
+    const barColor = pct>=95?'var(--bad)':pct>=75?'var(--caution)':'var(--good)';
+    rows.push(`<tr>
+      <td class="mono">${fmtWeekLabel(wk)}</td>
+      <td class="mono">${committed.toFixed(1)}</td>
+      <td class="mono">${available.toFixed(1)}</td>
+      <td><div style="display:flex; align-items:center; gap:8px;"><div style="background:var(--bg-2); border:1px solid var(--border); width:90px; height:8px;"><div style="background:${barColor}; width:${pct}%; height:100%;"></div></div><span class="mono" style="font-size:10px; color:var(--text-low);">${pct}%</span></div></td>
+      <td style="font-size:11px;">${jobs.map(j=>`${esc(j.job)}/${esc(j.lotNumber)} (${j.hours.toFixed(1)}h)`).join(", ") || "—"}</td>
+    </tr>`);
+    cursor = addWeeks(cursor,1);
+  }
+  tbody.innerHTML = rows.join("");
+  tbl.appendChild(tbody);
+}
+
+function renderCalGrid(){
+  calEventsMap = buildCalendarEvents();
+  document.getElementById("calMonthLabel").textContent = calDisplayMonth.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  const year = calDisplayMonth.getFullYear(), month = calDisplayMonth.getMonth();
+  const startGrid = startOfWeek(new Date(year, month, 1));
+  const todayStr = toDateOnly(new Date()).toISOString().slice(0,10);
+
+  const grid = document.getElementById("calGrid");
+  const dows = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+  let html = dows.map(d=>`<div class="cal-dow">${d}</div>`).join("");
+  let cursor = new Date(startGrid);
+  for (let i=0;i<42;i++){
+    const dateStr = toDateOnly(cursor).toISOString().slice(0,10);
+    const inMonth = cursor.getMonth()===month;
+    const isToday = dateStr === todayStr;
+    const dayEvents = calEventsMap[dateStr] || [];
+    html += `<div class="cal-day ${inMonth?'':'other-month'} ${isToday?'today':''}" data-date="${dateStr}">
+      <div class="daynum">${cursor.getDate()}</div>
+      <div class="dots">${dayEvents.slice(0,6).map(e=>`<span class="cal-dot ${e.type}"></span>`).join("")}</div>
+    </div>`;
+    cursor.setDate(cursor.getDate()+1);
+  }
+  grid.innerHTML = html;
+  grid.querySelectorAll(".cal-day").forEach(cell=>{
+    cell.addEventListener("click", ()=>{
+      grid.querySelectorAll(".cal-day").forEach(c=>c.classList.remove("selected"));
+      cell.classList.add("selected");
+      renderCalAgenda(cell.dataset.date);
+    });
+  });
+  renderCalAgenda(null);
+}
+
+function renderCalAgenda(dateStr){
+  const el = document.getElementById("calAgenda");
+  if (dateStr){
+    const dayEvents = calEventsMap[dateStr] || [];
+    el.innerHTML = `<div class="section-h">${new Date(dateStr+"T00:00:00").toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}</div>` +
+      (dayEvents.length ? dayEvents.map(e=>`<div class="agenda-item" data-lot="${e.lotId}"><span><span class="cal-dot ${e.type}" style="margin-right:8px;"></span>${esc(e.label)}</span></div>`).join("") : `<div class="empty">Nothing scheduled this day.</div>`);
+  } else {
+    const rows = [];
+    for (let i=0;i<7;i++){
+      const d = new Date(); d.setDate(d.getDate()+i); d.setHours(0,0,0,0);
+      const key = d.toISOString().slice(0,10);
+      const dayEvents = calEventsMap[key] || [];
+      if (dayEvents.length){
+        rows.push(`<div class="pkg-found-group"><h4>${d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</h4>` +
+          dayEvents.map(e=>`<div class="agenda-item" data-lot="${e.lotId}"><span><span class="cal-dot ${e.type}" style="margin-right:8px;"></span>${esc(e.label)}</span></div>`).join("") + `</div>`);
+      }
+    }
+    el.innerHTML = `<div class="section-h">Next 7 Days</div>` + (rows.join("") || `<div class="empty">Nothing on the calendar in the next 7 days.</div>`);
+  }
+  el.querySelectorAll("[data-lot]").forEach(item=>{
+    item.addEventListener("click", ()=> openLot(item.dataset.lot));
+  });
+}
+
+function renderCapacityView(){
+  document.getElementById("capacityInput").value = shopWeeklyCapacity;
+  const {scheduleRows, weeklyBreakdown, thisWeek} = computeShopSchedule(allLots(), shopWeeklyCapacity, new Date());
+  renderCapacityStatRow(scheduleRows, weeklyBreakdown, thisWeek);
+  renderScheduleTable(scheduleRows);
+  renderWeeklyCapacityTable(weeklyBreakdown, thisWeek);
+  renderCalGrid();
+}
+
+document.getElementById("capacityInput").addEventListener("change", async ()=>{
+  const val = parseFloat(document.getElementById("capacityInput").value);
+  if (!val || val<=0) return;
+  shopWeeklyCapacity = val;
+  await storageSet("steeltrack:settings", {weeklyCapacityHours: shopWeeklyCapacity}, true);
+  renderCapacityView();
+});
+document.getElementById("calPrevBtn").addEventListener("click", ()=>{ calDisplayMonth.setMonth(calDisplayMonth.getMonth()-1); renderCalGrid(); });
+document.getElementById("calNextBtn").addEventListener("click", ()=>{ calDisplayMonth.setMonth(calDisplayMonth.getMonth()+1); renderCalGrid(); });
+
+/* ===================== DATA EXPORT (MIGRATION ESCAPE HATCH) ===================== */
+/* Dumps everything in shared storage to a single JSON file. This is the
+   de-risking move for starting on Claude Artifacts (Path A): whenever the
+   shop is ready to move to a self-hosted backend (Path B), this export is
+   a clean, complete starting point — no data is ever locked in. */
+
+async function exportAllData(){
+  const btn = document.getElementById("exportDataBtn");
+  const orig = btn.textContent;
+  btn.textContent = "Exporting…"; btn.disabled = true;
+  try{
+    const idx = await storageGet(IDX_KEY, true) || [];
+    const lots = {};
+    for (const id of idx){
+      const lot = await storageGet(lotKey(id), true);
+      if (lot) lots[id] = lot;
+    }
+    const settings = await storageGet("steeltrack:settings", true);
+    const exportObj = {
+      exportedAt: new Date().toISOString(),
+      schemaVersion: 1,
+      settings: settings || {weeklyCapacityHours: DEFAULT_WEEKLY_CAPACITY},
+      lotsIndex: idx,
+      lots
+    };
+    const blob = new Blob([JSON.stringify(exportObj, null, 2)], {type:"application/json"});
+    downloadBlob(blob, `steeltrack-export-${new Date().toISOString().slice(0,10)}.json`);
+  }catch(e){
+    console.error("export failed", e);
+    alert("Export failed — check the console for details.");
+  }
+  btn.textContent = orig; btn.disabled = false;
+}
+document.getElementById("exportDataBtn").addEventListener("click", exportAllData);
+
+/* ===================== INIT ===================== */
+
+async function init(){
+  initRoleSelect();
+  document.getElementById("content").insertAdjacentHTML("afterbegin", `<div id="loadingMsg" style="padding:60px; text-align:center; color:var(--text-low); font-family:'JetBrains Mono',monospace; font-size:12px;">LOADING PRODUCTION DATA…</div>`);
+  document.querySelectorAll(".view").forEach(v=>v.style.display="none");
+  await seedIfEmpty();
+  await loadAllLots();
+  const settings = await storageGet("steeltrack:settings", true);
+  if (settings && settings.weeklyCapacityHours) shopWeeklyCapacity = settings.weeklyCapacityHours;
+  document.getElementById("loadingMsg")?.remove();
+  document.querySelectorAll(".view").forEach(v=>v.style.display="");
+  renderActiveJobs();
+
+  // deep link ?lot=
+  const params = new URLSearchParams(location.search);
+  const lotParam = params.get("lot");
+  if (lotParam && lotsCache[lotParam]) openLot(lotParam);
+}
+init();
+
+</script>
+
+<!-- ===================== DEMO ADD-ONS: files, assembly mark-off, QR scan ===================== -->
+<script>
+/* ---- Files stored in Claude Artifact storage (demo) ---- */
+function demoFileKey(fid){ return "steeltrack:file:" + fid; }
+
+async function demoStoreFile(file){
+  const MAX = 3.5 * 1024 * 1024; // stay safely under the ~5MB per-key storage cap
+  if (file.size > MAX){
+    throw new Error(`"${file.name}" is ${(file.size/1048576).toFixed(1)} MB — the demo caps files at ~3.5 MB each (Claude storage limit). The self-hosted version has no size limit.`);
+  }
+  const dataURL = await new Promise((res,rej)=>{
+    const r = new FileReader();
+    r.onload = ()=>res(r.result);
+    r.onerror = ()=>rej(new Error("Couldn't read the file."));
+    r.readAsDataURL(file);
+  });
+  const fid = "fd" + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+  const ok = await storageSet(demoFileKey(fid), dataURL, true);
+  if (!ok) throw new Error(`Couldn't store "${file.name}" — the demo's shared storage may be full (~20 MB total).`);
+  return { fid, size: file.size };
+}
+
+async function demoDownloadFile(fid, name){
+  const dataURL = await storageGet(demoFileKey(fid), true);
+  if (!dataURL){ showToast("That file's data isn't available anymore.", "error"); return; }
+  try{
+    const blob = await (await fetch(dataURL)).blob();
+    downloadBlob(blob, name || "download");
+  }catch(e){ showToast("Download failed.", "error"); }
+}
+
+/* ---- Delegated handlers (survive dashboard re-renders) ---- */
+document.addEventListener("click", async function(e){
+  const dl = e.target.closest(".st-file-dl");
+  if (dl){ e.stopPropagation(); demoDownloadFile(dl.dataset.fid, dl.dataset.name); return; }
+  const del = e.target.closest(".st-file-del");
+  if (del){
+    e.stopPropagation();
+    if (!confirm("Remove this file from the package?")) return;
+    const fid = del.dataset.fid;
+    try{ await window.storage.delete(demoFileKey(fid), true); }catch(err){}
+    const lot = lotsCache[currentLotId];
+    if (lot && Array.isArray(lot.files)){
+      lot.files = lot.files.filter(x=>x.fid!==fid);
+      await persistLot(lot);
+      renderLotDashboard(currentLotId);
+    }
+  }
+});
+
+document.addEventListener("change", async function(e){
+  const sel = e.target.closest(".asm-status");
+  if (!sel) return;
+  const lot = lotsCache[currentLotId]; if (!lot) return;
+  const a = (lot.assemblies||[]).find(x=>x.mark===sel.dataset.mark);
+  if (!a) return;
+  const val = sel.value;
+  a.status = val;
+  a.done = (val === "Complete");
+  if (val === "Complete"){ a.doneBy = roleToUser(currentRole); a.doneAt = new Date().toISOString().slice(0,10); }
+  else { a.doneBy = ""; a.doneAt = ""; }
+  logAudit(lot, "Assemblies", "", "", `Assembly ${a.mark} set to ${val}.`);
+  await persistLot(lot);
+  renderLotDashboard(currentLotId);
+});
+
+/* ---- QR camera scanning ---- */
+let qrScanner = null;
+function extractLotId(text){
+  try{ const u = new URL(text); const p = u.searchParams.get("lot"); if (p) return p; }catch(e){}
+  const m = String(text).match(/[?&]lot=([^&\s]+)/); if (m) return decodeURIComponent(m[1]);
+  return String(text).trim();
+}
+async function startQRScanner(){
+  const msg = document.getElementById("qrScanMsg");
+  const startBtn = document.getElementById("qrStartBtn"), stopBtn = document.getElementById("qrStopBtn");
+  if (!window.Html5Qrcode){ if (msg) msg.textContent = "QR scanner library didn't load — enter the ID below instead."; return; }
+  try{
+    qrScanner = new Html5Qrcode("qrReader");
+    await qrScanner.start({ facingMode: "environment" }, { fps: 10, qrbox: 220 },
+      (decoded)=>{
+        const id = extractLotId(decoded);
+        stopQRScanner();
+        if (lotsCache[id]) openLot(id);
+        else if (msg) msg.textContent = "Scanned code doesn't match a package here: " + id;
+      }, ()=>{});
+    if (startBtn) startBtn.style.display = "none";
+    if (stopBtn) stopBtn.style.display = "";
+    if (msg) msg.textContent = "Scanning… point at a package QR code.";
+  }catch(e){
+    if (msg) msg.textContent = "Couldn't start the camera (permission denied or no camera available). Enter the ID below instead.";
+  }
+}
+async function stopQRScanner(){
+  const startBtn = document.getElementById("qrStartBtn"), stopBtn = document.getElementById("qrStopBtn");
+  try{ if (qrScanner){ await qrScanner.stop(); await qrScanner.clear(); } }catch(e){}
+  qrScanner = null;
+  if (startBtn) startBtn.style.display = "";
+  if (stopBtn) stopBtn.style.display = "none";
+}
+(function(){
+  const s = document.getElementById("qrStartBtn"); if (s) s.addEventListener("click", startQRScanner);
+  const st = document.getElementById("qrStopBtn"); if (st) st.addEventListener("click", stopQRScanner);
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    n.addEventListener('click', ()=>{ if (n.dataset.view !== 'view-scan') stopQRScanner(); });
+  });
+})();
+</script>
+</body>
+</html>

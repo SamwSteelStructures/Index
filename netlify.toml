@@ -1,0 +1,6 @@
+# SteelTrack — Netlify config
+[build]
+  publish = "."
+
+[functions]
+  directory = "netlify/functions"
