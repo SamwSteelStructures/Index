@@ -1,0 +1,4 @@
+npm install -g netlify-cli      # one time
+npm install @netlify/blobs      # adds the storage library
+netlify login                   # opens the browser once
+netlify deploy --prod           # choose "link to an existing site" -> steeltracker
